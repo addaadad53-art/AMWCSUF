@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block title %}Faculty Dashboard - QSU Attendance System{% endblock %}
+
+{% block menu_items %}
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('faculty_subjects') }}" aria-expanded="false">
+    <i class="ti ti-book"></i>
+    <span class="hide-menu">My Subjects</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('faculty_attendance') }}" aria-expanded="false">
+    <i class="ti ti-clipboard-check"></i>
+    <span class="hide-menu">Take Attendance</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('faculty_reports') }}" aria-expanded="false">
+    <i class="ti ti-file-text"></i>
+    <span class="hide-menu">Reports</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('settings') }}" aria-expanded="false">
+    <i class="ti ti-settings"></i>
+    <span class="hide-menu">Settings</span>
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">Faculty Dashboard</h4>
+        <h6 class="card-subtitle">Welcome to QSU Attendance System</h6>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <!-- Statistics Cards -->
+  <div class="col-lg-4 col-md-6">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="me-3">
+            <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+              <i class="ti ti-book text-white fs-6"></i>
+            </div>
+          </div>
+          <div>
+            <h6 class="card-title mb-1">Assigned Subjects</h6>
+            <h4 class="mb-0" id="assignedSubjects">0</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4 col-md-6">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="me-3">
+            <div class="bg-success rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+              <i class="ti ti-calendar text-white fs-6"></i>
+            </div>
+          </div>
+          <div>
+            <h6 class="card-title mb-1">Active Schedules</h6>
+            <h4 class="mb-0" id="activeSchedules">0</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4 col-md-6">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="me-3">
+            <div class="bg-info rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+              <i class="ti ti-users text-white fs-6"></i>
+            </div>
+          </div>
+          <div>
+            <h6 class="card-title mb-1">Total Students</h6>
+            <h4 class="mb-0" id="totalStudents">0</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">My Schedules</h5>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Subject Code</th>
+                <th>Subject Name</th>
+                <th>Section</th>
+                <th>Units</th>
+                <th>Schedule</th>
+                <th>Students</th>
+              </tr>
+            </thead>
+            <tbody id="subjectsTable">
+              <tr>
+                <td colspan="6" class="text-center">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Today's Attendance</h5>
+        <div class="mb-3">
+          <h6 class="mb-0" id="todayAttendance">0</h6>
+          <small class="text-muted">Students marked present today</small>
+        </div>
+        <div class="d-grid gap-2">
+          <a href="{{ url_for('faculty_attendance') }}" class="btn btn-primary">Take Attendance</a>
+          <a href="{{ url_for('faculty_reports') }}" class="btn btn-outline-info">View Reports</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mt-3" style="display: none;">
+       <div class="card-body">
+         <h5 class="card-title">Fingerprint Device</h5>
+         <div class="mb-3">
+           <span class="badge bg-danger" id="deviceStatus">Disconnected</span>
+         </div>
+         <div class="d-grid gap-2">
+           <button class="btn btn-outline-success btn-sm" onclick="connectDevice()">Connect Device</button>
+           <button class="btn btn-outline-danger btn-sm" onclick="disconnectDevice()">Disconnect Device</button>
+         </div>
+       </div>
+     </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Announcements</h5>
+        <div id="announcementsContainer">
+          <p class="text-center">Loading announcements...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  loadDashboardData();
+  checkDeviceStatus();
+  loadAnnouncements();
+});
+
+function loadDashboardData() {
+  // Load dashboard statistics
+  fetch('/api/dashboard/faculty')
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        document.getElementById('assignedSubjects').textContent = data.stats.assigned_subjects;
+        document.getElementById('activeSchedules').textContent = data.stats.active_schedules;
+        document.getElementById('totalStudents').textContent = data.stats.total_students;
+        document.getElementById('todayAttendance').textContent = data.stats.today_attendance;
+      }
+    })
+    .catch(error => {
+      console.error('Error loading dashboard data:', error);
+    });
+
+  // Load subjects
+  fetch('/api/faculty/my-subjects')
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        const subjectsTable = document.getElementById('subjectsTable');
+        if (data.subjects && data.subjects.length > 0) {
+          subjectsTable.innerHTML = data.subjects.map(subject => {
+            const scheduleInfo = subject.day_of_week ?
+              `${subject.day_of_week} ${subject.start_time}-${subject.end_time}` :
+              'No schedule set';
+            return `
+            <tr>
+              <td>${subject.subject_code}</td>
+              <td>${subject.subject_name}</td>
+              <td>${subject.section_name || 'N/A'}</td>
+              <td>${subject.units}</td>
+              <td>${scheduleInfo}</td>
+              <td>${subject.enrolled_students || 0}</td>
+            </tr>
+          `}).join('');
+        } else {
+          subjectsTable.innerHTML = '<tr><td colspan="6" class="text-center">No subjects assigned</td></tr>';
+        }
+      }
+    })
+    .catch(error => {
+      console.error('Error loading subjects:', error);
+    });
+}
+
+function checkDeviceStatus() {
+  fetch('/api/fingerprint/device/status')
+    .then(response => response.json())
+    .then(data => {
+      const statusBadge = document.getElementById('deviceStatus');
+      if (data.connected) {
+        statusBadge.className = 'badge bg-success';
+        statusBadge.textContent = 'Connected';
+      } else {
+        statusBadge.className = 'badge bg-danger';
+        statusBadge.textContent = 'Disconnected';
+      }
+    })
+    .catch(error => {
+      console.error('Error checking device status:', error);
+    });
+}
+
+function connectDevice() {
+  fetch('/api/fingerprint/device/connect', {
+    method: 'POST'
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      checkDeviceStatus();
+      alert('Device connected successfully');
+    } else {
+      alert('Failed to connect device: ' + data.message);
+    }
+  })
+  .catch(error => {
+    console.error('Error connecting device:', error);
+    alert('Error connecting device');
+  });
+}
+
+function disconnectDevice() {
+  fetch('/api/fingerprint/device/disconnect', {
+    method: 'POST'
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      checkDeviceStatus();
+      alert('Device disconnected successfully');
+    } else {
+      alert('Failed to disconnect device: ' + data.message);
+    }
+  })
+  .catch(error => {
+    console.error('Error disconnecting device:', error);
+    alert('Error disconnecting device');
+  });
+}
+
+function loadAnnouncements() {
+  fetch('/api/announcements?status=published&limit=5')
+    .then(response => response.json())
+    .then(data => {
+      const container = document.getElementById('announcementsContainer');
+      if (data.success && data.announcements.length > 0) {
+        container.innerHTML = data.announcements.map(announcement => `
+          <div class="alert alert-info mb-3">
+            <h6 class="alert-heading">${announcement.title}</h6>
+            <p class="mb-1">${announcement.content.length > 200 ? announcement.content.substring(0, 200) + '...' : announcement.content}</p>
+            <small class="text-muted">Posted on ${new Date(announcement.created_at).toLocaleDateString()}</small>
+          </div>
+        `).join('');
+      } else {
+        container.innerHTML = '<p class="text-center text-muted">No announcements available</p>';
+      }
+    })
+    .catch(error => {
+      console.error('Error loading announcements:', error);
+      document.getElementById('announcementsContainer').innerHTML = '<p class="text-center text-danger">Error loading announcements</p>';
+    });
+}
+
+function viewSubject(subjectId) {
+  window.location.href = `/faculty/subject/${subjectId}`;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Records - QSU Attendance System{% endblock %}
+
+{% block menu_items %}
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-school"></i>
+    <span class="hide-menu">Academic Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('courses') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Courses</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('sections') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Sections</span>
+      </a>
+    </li>
+    {% if session.get('user_type') == 'super_admin' %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('subjects') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Subjects</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('schedules') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Schedules</span>
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-users"></i>
+    <span class="hide-menu">User Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Students</span>
+      </a>
+    </li>
+    {% if session.get('user_type') == 'super_admin' %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('faculty') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Faculty</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('secretary') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Secretary</span>
+      </a>
+    </li>
+    {% endif %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Students</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_enrollments') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Enrollments</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-clipboard-check"></i>
+    <span class="hide-menu">Attendance</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('attendance_records') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Records</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('fingerprint_management') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Fingerprint Management</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('announcements') }}" aria-expanded="false">
+    <i class="ti ti-bell"></i>
+    <span class="hide-menu">Announcements</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('reports') }}" aria-expanded="false">
+    <i class="ti ti-file-text"></i>
+    <span class="hide-menu">Reports</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('settings') }}" aria-expanded="false">
+    <i class="ti ti-settings"></i>
+    <span class="hide-menu">Settings</span>
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title mb-4">Attendance Records</h4>
+
+        <!-- Filters -->
+        <div class="row mb-3">
+          <div class="col-md-3">
+            <select class="form-control" id="scheduleFilter">
+              <option value="">All Schedules</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <select class="form-control" id="statusFilter">
+              <option value="">All Status</option>
+              <option value="present">Present</option>
+              <option value="late">Late</option>
+              <option value="absent">Absent</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <input type="date" class="form-control" id="dateFromFilter">
+          </div>
+          <div class="col-md-2">
+            <input type="date" class="form-control" id="dateToFilter">
+          </div>
+          <div class="col-md-2">
+            <button class="btn btn-outline-primary" onclick="loadAttendanceRecords()">Filter</button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover" id="attendanceTable">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Student</th>
+                <th>Subject</th>
+                <th>Section</th>
+                <th>Time In</th>
+                <th>Time Out</th>
+                <th>Status</th>
+                <th>Remarks</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colspan="8" class="text-center">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let attendanceData = [];
+let schedulesData = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+  loadSchedules();
+  loadAttendanceRecords();
+});
+
+function loadSchedules() {
+  fetch('/api/schedules')
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        schedulesData = data.schedules;
+        populateScheduleFilter();
+      }
+    })
+    .catch(error => {
+      console.error('Error loading schedules:', error);
+    });
+}
+
+function populateScheduleFilter() {
+  const select = document.getElementById('scheduleFilter');
+  select.innerHTML = '<option value="">All Schedules</option>';
+  schedulesData.forEach(schedule => {
+    select.innerHTML += `<option value="${schedule.id}">${schedule.subject_code} - ${schedule.subject_name} (${schedule.section_name})</option>`;
+  });
+}
+
+function loadAttendanceRecords() {
+  const scheduleId = document.getElementById('scheduleFilter').value;
+  const status = document.getElementById('statusFilter').value;
+  const dateFrom = document.getElementById('dateFromFilter').value;
+  const dateTo = document.getElementById('dateToFilter').value;
+
+  let url = '/api/attendance/records';
+  const params = new URLSearchParams();
+  if (scheduleId) params.append('schedule_id', scheduleId);
+  if (status) params.append('status', status);
+  if (dateFrom) params.append('date_from', dateFrom);
+  if (dateTo) params.append('date_to', dateTo);
+  if (params.toString()) url += '?' + params.toString();
+
+  fetch(url)
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        attendanceData = data.records;
+        renderAttendanceTable();
+      }
+    })
+    .catch(error => {
+      console.error('Error loading attendance records:', error);
+    });
+}
+
+function renderAttendanceTable() {
+  const tbody = document.querySelector('#attendanceTable tbody');
+  tbody.innerHTML = attendanceData.map(record => `
+    <tr>
+      <td>${record.date}</td>
+      <td>${record.student_number} - ${record.student_name}</td>
+      <td>${record.subject_code} - ${record.subject_name}</td>
+      <td>${record.section_name}</td>
+      <td>${record.time_in || '-'}</td>
+      <td>${record.time_out || '-'}</td>
+      <td>
+        <span class="badge ${getStatusBadgeClass(record.status)}">${record.status}</span>
+      </td>
+      <td>${record.remarks || '-'}</td>
+    </tr>
+  `).join('');
+}
+
+function getStatusBadgeClass(status) {
+  switch (status) {
+    case 'present': return 'bg-success';
+    case 'late': return 'bg-warning';
+    case 'absent': return 'bg-danger';
+    default: return 'bg-secondary';
+  }
+}
+</script>
+{% endblock %}

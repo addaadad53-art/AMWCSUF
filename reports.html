@@ -1,0 +1,369 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - QSU Attendance System{% endblock %}
+
+{% block menu_items %}
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-school"></i>
+    <span class="hide-menu">Academic Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('courses') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Courses</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('sections') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Sections</span>
+      </a>
+    </li>
+    {% if session.get('user_type') == 'super_admin' %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('subjects') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Subjects</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('schedules') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Schedules</span>
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-users"></i>
+    <span class="hide-menu">User Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Students</span>
+      </a>
+    </li>
+    {% if session.get('user_type') == 'super_admin' %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('faculty') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Faculty</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('secretary') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Secretary</span>
+      </a>
+    </li>
+    {% endif %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Students</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_enrollments') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Enrollments</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-clipboard-check"></i>
+    <span class="hide-menu">Attendance</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('attendance_records') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Records</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('fingerprint_management') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Fingerprint Management</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('announcements') }}" aria-expanded="false">
+    <i class="ti ti-bell"></i>
+    <span class="hide-menu">Announcements</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('reports') }}" aria-expanded="false">
+    <i class="ti ti-file-text"></i>
+    <span class="hide-menu">Reports</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('settings') }}" aria-expanded="false">
+    <i class="ti ti-settings"></i>
+    <span class="hide-menu">Settings</span>
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title mb-4">Reports & Analytics</h4>
+
+        <div class="row">
+          <!-- Attendance Report -->
+          <div class="col-md-6 mb-4">
+            <div class="card border-primary">
+              <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0">
+                  <i class="ti ti-clipboard-check"></i> Attendance Report
+                </h5>
+              </div>
+              <div class="card-body">
+                <p class="card-text">Export attendance records with filters for specific schedules and date ranges.</p>
+
+                <div class="mb-3">
+                  <label for="attendanceSchedule" class="form-label">Schedule (Optional)</label>
+                  <select class="form-control" id="attendanceSchedule">
+                    <option value="">All Schedules</option>
+                  </select>
+                </div>
+
+                <div class="row mb-3">
+                  <div class="col-md-6">
+                    <label for="attendanceDateFrom" class="form-label">Date From</label>
+                    <input type="date" class="form-control" id="attendanceDateFrom">
+                  </div>
+                  <div class="col-md-6">
+                    <label for="attendanceDateTo" class="form-label">Date To</label>
+                    <input type="date" class="form-control" id="attendanceDateTo">
+                  </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="exportAttendanceReport()">
+                  <i class="ti ti-download"></i> Export CSV
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Students Report -->
+          <div class="col-md-6 mb-4">
+            <div class="card border-success">
+              <div class="card-header bg-success text-white">
+                <h5 class="card-title mb-0">
+                  <i class="ti ti-users"></i> Students Report
+                </h5>
+              </div>
+              <div class="card-body">
+                <p class="card-text">Export complete student information including enrollment status and fingerprint enrollment.</p>
+
+                <button class="btn btn-success" onclick="exportStudentsReport()">
+                  <i class="ti ti-download"></i> Export CSV
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Faculty Report -->
+          <div class="col-md-6 mb-4">
+            <div class="card border-warning">
+              <div class="card-header bg-warning text-white">
+                <h5 class="card-title mb-0">
+                  <i class="ti ti-user-star"></i> Faculty Report
+                </h5>
+              </div>
+              <div class="card-body">
+                <p class="card-text">Export faculty information including assigned subjects and advising sections.</p>
+
+                <button class="btn btn-warning" onclick="exportFacultyReport()">
+                  <i class="ti ti-download"></i> Export CSV
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Schedules Report -->
+          <div class="col-md-6 mb-4">
+            <div class="card border-info">
+              <div class="card-header bg-info text-white">
+                <h5 class="card-title mb-0">
+                  <i class="ti ti-calendar"></i> Schedules Report
+                </h5>
+              </div>
+              <div class="card-body">
+                <p class="card-text">Export schedule information including enrollment counts and faculty assignments.</p>
+
+                <button class="btn btn-info" onclick="exportSchedulesReport()">
+                  <i class="ti ti-download"></i> Export CSV
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="row mt-4">
+          <div class="col-12">
+            <h5>Quick Statistics</h5>
+            <div class="row">
+              <div class="col-md-3">
+                <div class="card text-center">
+                  <div class="card-body">
+                    <h3 class="text-primary" id="totalStudents">0</h3>
+                    <p class="mb-0">Total Students</p>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="card text-center">
+                  <div class="card-body">
+                    <h3 class="text-success" id="enrolledStudents">0</h3>
+                    <p class="mb-0">Enrolled Students</p>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="card text-center">
+                  <div class="card-body">
+                    <h3 class="text-warning" id="totalFaculty">0</h3>
+                    <p class="mb-0">Faculty Members</p>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="card text-center">
+                  <div class="card-body">
+                    <h3 class="text-info" id="activeSchedules">0</h3>
+                    <p class="mb-0">Active Schedules</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let schedulesData = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+  loadSchedules();
+  loadStats();
+});
+
+function loadSchedules() {
+  fetch('/api/schedules')
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        schedulesData = data.schedules;
+        populateScheduleSelect();
+      }
+    })
+    .catch(error => {
+      console.error('Error loading schedules:', error);
+    });
+}
+
+function populateScheduleSelect() {
+  const select = document.getElementById('attendanceSchedule');
+  select.innerHTML = '<option value="">All Schedules</option>';
+  schedulesData.forEach(schedule => {
+    select.innerHTML += `<option value="${schedule.id}">${schedule.subject_code} - ${schedule.subject_name} (${schedule.section_name})</option>`;
+  });
+}
+
+function loadStats() {
+  // Load basic statistics
+  Promise.all([
+    fetch('/api/students').then(r => r.json()),
+    fetch('/api/faculty').then(r => r.json()),
+    fetch('/api/schedules').then(r => r.json())
+  ])
+  .then(([studentsData, facultyData, schedulesData]) => {
+    if (studentsData.success) {
+      document.getElementById('totalStudents').textContent = studentsData.students.length;
+      document.getElementById('enrolledStudents').textContent =
+        studentsData.students.filter(s => s.enrollment_status === 'enrolled').length;
+    }
+
+    if (facultyData.success) {
+      document.getElementById('totalFaculty').textContent = facultyData.faculty.length;
+    }
+
+    if (schedulesData.success) {
+      document.getElementById('activeSchedules').textContent = schedulesData.schedules.length;
+    }
+  })
+  .catch(error => {
+    console.error('Error loading stats:', error);
+  });
+}
+
+function exportAttendanceReport() {
+  const scheduleId = document.getElementById('attendanceSchedule').value;
+  const dateFrom = document.getElementById('attendanceDateFrom').value;
+  const dateTo = document.getElementById('attendanceDateTo').value;
+
+  let url = '/api/reports/attendance/export';
+  const params = new URLSearchParams();
+  if (scheduleId) params.append('schedule_id', scheduleId);
+  if (dateFrom) params.append('date_from', dateFrom);
+  if (dateTo) params.append('date_to', dateTo);
+  if (params.toString()) url += '?' + params.toString();
+
+  // Create a temporary link to trigger download
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'attendance_report.csv';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  alert('Attendance report export started. Download will begin shortly.');
+}
+
+function exportStudentsReport() {
+  const url = '/api/reports/students/export';
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'students_report.csv';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  alert('Students report export started. Download will begin shortly.');
+}
+
+function exportFacultyReport() {
+  // Note: This would need a faculty export API endpoint
+  alert('Faculty report export not yet implemented.');
+}
+
+function exportSchedulesReport() {
+  // Note: This would need a schedules export API endpoint
+  alert('Schedules report export not yet implemented.');
+}
+</script>
+{% endblock %}

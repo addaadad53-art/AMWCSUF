@@ -1,0 +1,570 @@
+{% extends "base.html" %}
+
+{% block title %}Fingerprint Management - QSU Attendance System{% endblock %}
+
+{% block menu_items %}
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-school"></i>
+    <span class="hide-menu">Academic Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('courses') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Courses</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('sections') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Sections</span>
+      </a>
+    </li>
+    {% if session.get('user_type') == 'super_admin' %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('subjects') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Subjects</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('schedules') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Schedules</span>
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-users"></i>
+    <span class="hide-menu">User Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Students</span>
+      </a>
+    </li>
+    {% if session.get('user_type') == 'super_admin' %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('faculty') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Faculty</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('secretary') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Secretary</span>
+      </a>
+    </li>
+    {% endif %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Students</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_enrollments') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Enrollments</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-clipboard-check"></i>
+    <span class="hide-menu">Attendance</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('attendance_records') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Records</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('fingerprint_management') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Fingerprint Management</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('announcements') }}" aria-expanded="false">
+    <i class="ti ti-bell"></i>
+    <span class="hide-menu">Announcements</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('reports') }}" aria-expanded="false">
+    <i class="ti ti-file-text"></i>
+    <span class="hide-menu">Reports</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('settings') }}" aria-expanded="false">
+    <i class="ti ti-settings"></i>
+    <span class="hide-menu">Settings</span>
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h4 class="card-title mb-0">Fingerprint Management</h4>
+          <div>
+            <button class="btn btn-outline-primary me-2" onclick="checkDeviceStatus()">
+              <i class="ti ti-device-desktop"></i> Check Device
+            </button>
+            <button class="btn btn-success" id="connectBtn" onclick="connectDevice()">
+              <i class="ti ti-plug-connected"></i> Connect Device
+            </button>
+            <button class="btn btn-danger" id="disconnectBtn" onclick="disconnectDevice()" style="display: none;">
+              <i class="ti ti-plug-connected-x"></i> Disconnect
+            </button>
+          </div>
+        </div>
+
+        <!-- Device Status -->
+        <div class="alert alert-info mb-4" id="deviceStatus">
+          <i class="ti ti-info-circle"></i> Device status: Checking...
+        </div>
+
+        <!-- Filters -->
+        <div class="row mb-3">
+          <div class="col-md-3">
+            <label for="searchInput" class="form-label">Search by Name</label>
+            <input type="text" class="form-control" id="searchInput" placeholder="Enter student name or number">
+          </div>
+          <div class="col-md-3">
+            <label for="courseFilter" class="form-label">Course</label>
+            <select class="form-control" id="courseFilter">
+              <option value="">All Courses</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label for="enrollmentFilter" class="form-label">Fingerprint Status</label>
+            <select class="form-control" id="enrollmentFilter">
+              <option value="">All Status</option>
+              <option value="enrolled">Enrolled</option>
+              <option value="not_enrolled">Not Enrolled</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">&nbsp;</label>
+            <button class="btn btn-outline-primary w-100" onclick="loadStudents()">Filter</button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover" id="fingerprintTable">
+            <thead>
+              <tr>
+                <th>Student Number</th>
+                <th>Name</th>
+                <th>Course</th>
+                <th>Year</th>
+                <th>Section</th>
+                <th>Fingerprint Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colspan="7" class="text-center">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <div id="paginationInfo"></div>
+          <nav aria-label="Students pagination">
+            <ul class="pagination pagination-sm mb-0" id="paginationControls">
+              <!-- Pagination controls will be generated here -->
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Enrollment Modal -->
+<div class="modal fade" id="enrollModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Enroll Fingerprint</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="enrollmentStatus" class="text-center">
+          <p>Place finger on scanner</p>
+          <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+          </div>
+        </div>
+        <div id="enrollmentProgress" class="mt-3" style="display: none;">
+          <div class="progress">
+            <div class="progress-bar" role="progressbar" style="width: 0%"></div>
+          </div>
+          <p class="text-center mt-2" id="progressText">Capturing fingerprint 1 of 3...</p>
+        </div>
+        <div id="fingerprintImage" class="mt-3 text-center" style="display: none;">
+          <img id="fpImg" src="" alt="Captured Fingerprint" class="img-fluid" style="max-width: 200px;">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let studentsData = [];
+let coursesData = [];
+let deviceConnected = false;
+let currentStudentId = null;
+let currentPage = 1;
+
+document.addEventListener('DOMContentLoaded', function() {
+  checkDeviceStatus();
+  loadCourses();
+  loadStudents();
+
+  // Bind search input event
+  document.getElementById('searchInput').addEventListener('input', function() {
+    currentPage = 1;
+    loadStudents();
+  });
+});
+
+function checkDeviceStatus() {
+  fetch('/api/fingerprint/device/status')
+    .then(response => response.json())
+    .then(data => {
+      updateDeviceStatus(data);
+    })
+    .catch(error => {
+      console.error('Error checking device status:', error);
+      updateDeviceStatus({connected: false, message: 'Error checking device'});
+    });
+}
+
+function updateDeviceStatus(data) {
+  const statusDiv = document.getElementById('deviceStatus');
+  const connectBtn = document.getElementById('connectBtn');
+  const disconnectBtn = document.getElementById('disconnectBtn');
+
+  deviceConnected = data.connected;
+
+  if (data.connected) {
+    statusDiv.className = 'alert alert-success';
+    statusDiv.innerHTML = '<i class="ti ti-device-desktop-check"></i> Device connected and ready (' + (data.registered_count || 0) + ' fingerprints loaded)';
+    connectBtn.style.display = 'none';
+    disconnectBtn.style.display = 'inline-block';
+  } else {
+    statusDiv.className = 'alert alert-warning';
+    statusDiv.innerHTML = '<i class="ti ti-device-desktop-x"></i> ' + (data.message || 'Device not connected');
+    connectBtn.style.display = 'inline-block';
+    disconnectBtn.style.display = 'none';
+  }
+}
+
+function connectDevice() {
+  fetch('/api/fingerprint/device/connect', {
+    method: 'POST'
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      updateDeviceStatus({connected: true, message: 'Connected successfully'});
+    } else {
+      alert('Error: ' + data.message);
+    }
+  })
+  .catch(error => {
+    console.error('Error connecting device:', error);
+    alert('Error connecting device');
+  });
+}
+
+function disconnectDevice() {
+  fetch('/api/fingerprint/device/disconnect', {
+    method: 'POST'
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      updateDeviceStatus({connected: false, message: 'Disconnected successfully'});
+    } else {
+      alert('Error: ' + data.message);
+    }
+  })
+  .catch(error => {
+    console.error('Error disconnecting device:', error);
+    alert('Error disconnecting device');
+  });
+}
+
+function loadCourses() {
+  fetch('/api/courses')
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        coursesData = data.courses;
+        populateCourseFilter();
+      }
+    })
+    .catch(error => {
+      console.error('Error loading courses:', error);
+    });
+}
+
+function populateCourseFilter() {
+  const select = document.getElementById('courseFilter');
+  select.innerHTML = '<option value="">All Courses</option>';
+  coursesData.forEach(course => {
+    select.innerHTML += `<option value="${course.id}">${course.course_code} - ${course.course_name}</option>`;
+  });
+}
+
+function loadStudents() {
+  const search = document.getElementById('searchInput').value.trim();
+  const courseId = document.getElementById('courseFilter').value;
+  const enrollmentStatus = document.getElementById('enrollmentFilter').value;
+
+  const params = new URLSearchParams();
+  params.append('page', currentPage);
+  params.append('per_page', 10);
+  if (search) params.append('search', search);
+  if (courseId) params.append('course_id', courseId);
+  if (enrollmentStatus === 'enrolled') params.append('fingerprint_enrolled', '1');
+  if (enrollmentStatus === 'not_enrolled') params.append('fingerprint_enrolled', '0');
+
+  fetch('/api/students?' + params.toString())
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        studentsData = data.students;
+        renderFingerprintTable();
+        renderPagination(data.pagination);
+      }
+    })
+    .catch(error => {
+      console.error('Error loading students:', error);
+    });
+}
+
+function renderFingerprintTable() {
+  const tbody = document.querySelector('#fingerprintTable tbody');
+  tbody.innerHTML = studentsData.map(student => `
+    <tr>
+      <td>${student.student_number}</td>
+      <td>${student.first_name} ${student.middle_name ? student.middle_name + ' ' : ''}${student.last_name}</td>
+      <td>${student.course_code} - ${student.course_name}</td>
+      <td>${student.year_level}${student.year_level === 1 ? 'st' : student.year_level === 2 ? 'nd' : student.year_level === 3 ? 'rd' : 'th'} Year</td>
+      <td>${student.section_name || '-'}</td>
+      <td>
+        <span class="badge ${student.fingerprint_enrolled ? 'bg-success' : 'bg-warning'}">
+          ${student.fingerprint_enrolled ? 'Enrolled' : 'Not Enrolled'}
+        </span>
+      </td>
+      <td>
+        ${student.fingerprint_enrolled ?
+          `<button class="btn btn-sm btn-outline-danger" onclick="deleteFingerprint(${student.id})">
+            <i class="ti ti-fingerprint-off"></i> Delete
+          </button>` :
+          `<button class="btn btn-sm btn-outline-success" onclick="enrollFingerprint(${student.id})">
+            <i class="ti ti-fingerprint"></i> Enroll
+          </button>`
+        }
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderPagination(pagination) {
+  const { page, per_page, total_count, total_pages } = pagination;
+
+  // Update pagination info
+  const start = (page - 1) * per_page + 1;
+  const end = Math.min(page * per_page, total_count);
+  document.getElementById('paginationInfo').textContent = `Showing ${start}-${end} of ${total_count} students`;
+
+  // Generate pagination controls
+  const controls = document.getElementById('paginationControls');
+  controls.innerHTML = '';
+
+  // Previous button
+  if (page > 1) {
+    controls.innerHTML += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${page - 1})">Previous</a></li>`;
+  } else {
+    controls.innerHTML += `<li class="page-item disabled"><span class="page-link">Previous</span></li>`;
+  }
+
+  // Page numbers
+  const startPage = Math.max(1, page - 2);
+  const endPage = Math.min(total_pages, page + 2);
+
+  if (startPage > 1) {
+    controls.innerHTML += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(1)">1</a></li>`;
+    if (startPage > 2) {
+      controls.innerHTML += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+    }
+  }
+
+  for (let i = startPage; i <= endPage; i++) {
+    if (i === page) {
+      controls.innerHTML += `<li class="page-item active"><span class="page-link">${i}</span></li>`;
+    } else {
+      controls.innerHTML += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${i})">${i}</a></li>`;
+    }
+  }
+
+  if (endPage < total_pages) {
+    if (endPage < total_pages - 1) {
+      controls.innerHTML += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+    }
+    controls.innerHTML += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${total_pages})">${total_pages}</a></li>`;
+  }
+
+  // Next button
+  if (page < total_pages) {
+    controls.innerHTML += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${page + 1})">Next</a></li>`;
+  } else {
+    controls.innerHTML += `<li class="page-item disabled"><span class="page-link">Next</span></li>`;
+  }
+}
+
+function changePage(page) {
+  currentPage = page;
+  loadStudents();
+}
+
+function enrollFingerprint(studentId) {
+  if (!deviceConnected) {
+    alert('Fingerprint device not connected');
+    return;
+  }
+
+  currentStudentId = studentId;
+  document.getElementById('enrollmentStatus').style.display = 'none';
+  document.getElementById('enrollmentProgress').style.display = 'block';
+  document.getElementById('fingerprintImage').style.display = 'none';
+  document.getElementById('progressText').textContent = 'Starting enrollment...';
+  $('#enrollModal').modal('show');
+
+  // Start registration
+  fetch('/api/fingerprint/register/start', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({student_id: studentId})
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      captureTemplates(1);
+    } else {
+      alert('Error: ' + data.message);
+      $('#enrollModal').modal('hide');
+    }
+  })
+  .catch(error => {
+    console.error('Error starting registration:', error);
+    alert('Error starting registration');
+    $('#enrollModal').modal('hide');
+  });
+}
+
+function captureTemplates(count) {
+  document.getElementById('progressText').textContent = `Capturing fingerprint ${count} of 3...`;
+  document.querySelector('.progress-bar').style.width = `${(count-1)/3*100}%`;
+
+  fetch('/api/fingerprint/register/add-template', {
+    method: 'POST'
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      if (data.image) {
+        document.getElementById('fpImg').src = data.image;
+        document.getElementById('fingerprintImage').style.display = 'block';
+      }
+      if (count < 3) {
+        captureTemplates(count + 1);
+      } else {
+        completeRegistration();
+      }
+    } else {
+      alert('Error: ' + data.message);
+      $('#enrollModal').modal('hide');
+    }
+  })
+  .catch(error => {
+    console.error('Error capturing template:', error);
+    alert('Error capturing template');
+    $('#enrollModal').modal('hide');
+  });
+}
+
+function completeRegistration() {
+  document.getElementById('progressText').textContent = 'Completing registration...';
+  document.querySelector('.progress-bar').style.width = '100%';
+
+  fetch('/api/fingerprint/register/complete', {
+    method: 'POST'
+  })
+  .then(response => response.json())
+  .then(data => {
+    $('#enrollModal').modal('hide');
+    if (data.success) {
+      alert('Fingerprint enrolled successfully');
+      loadStudents();
+    } else {
+      alert('Error: ' + data.message);
+    }
+  })
+  .catch(error => {
+    console.error('Error completing registration:', error);
+    alert('Error completing registration');
+    $('#enrollModal').modal('hide');
+  });
+}
+
+function deleteFingerprint(studentId) {
+  if (confirm('Are you sure you want to delete this fingerprint?')) {
+    fetch(`/api/fingerprint/delete/${studentId}`, {
+      method: 'DELETE'
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        alert('Fingerprint deleted successfully');
+        loadStudents();
+      } else {
+        alert('Error: ' + data.message);
+      }
+    })
+    .catch(error => {
+      console.error('Error deleting fingerprint:', error);
+      alert('Error deleting fingerprint');
+    });
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}My Subjects - QSU Attendance System{% endblock %}
+
+{% block menu_items %}
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('faculty_subjects') }}" aria-expanded="false">
+    <i class="ti ti-book"></i>
+    <span class="hide-menu">My Subjects</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('faculty_attendance') }}" aria-expanded="false">
+    <i class="ti ti-clipboard-check"></i>
+    <span class="hide-menu">Take Attendance</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('faculty_reports') }}" aria-expanded="false">
+    <i class="ti ti-file-text"></i>
+    <span class="hide-menu">Reports</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('settings') }}" aria-expanded="false">
+    <i class="ti ti-settings"></i>
+    <span class="hide-menu">Settings</span>
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div>
+            <h4 class="card-title">My Assigned Subjects</h4>
+            <h6 class="card-subtitle">View and manage your assigned subjects</h6>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-striped table-hover" id="subjectsTable">
+            <thead>
+              <tr>
+                <th>Subject Code</th>
+                <th>Subject Name</th>
+                <th>Units</th>
+                <th>Schedule</th>
+                <th>Section</th>
+                <th>Room</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for subject in subjects %}
+              <tr>
+                <td>{{ subject.subject_code }}</td>
+                <td>{{ subject.subject_name }}</td>
+                <td>{{ subject.units }}</td>
+                <td>{% if subject.day_of_week %}{{ subject.day_of_week }} {{ subject.start_time }} - {{ subject.end_time }}{% else %}No schedule set{% endif %}</td>
+                <td>{{ subject.section_name or 'N/A' }}</td>
+                <td>{{ subject.room_code or 'N/A' }}</td>
+                <td>
+                  <button class="btn btn-sm btn-info" onclick="viewSubjectDetails({{ subject.id }}, '{{ subject.day_of_week or '' }}', '{{ subject.start_time or '' }}', '{{ subject.end_time or '' }}', '{{ subject.room_code or '' }}', '{{ subject.section_name or '' }}')">
+                    <i class="ti ti-eye"></i> View
+                  </button>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="7" class="text-center">No subjects assigned</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Subject Details Modal -->
+<div class="modal fade" id="subjectModal" tabindex="-1" aria-labelledby="subjectModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="subjectModalLabel">Subject Details</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="subjectModalBody">
+        <!-- Subject details will be loaded here -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function viewSubjectDetails(subjectId, dayOfWeek, startTime, endTime, roomCode, sectionName) {
+    // Load subject details
+    $.ajax({
+        url: `/api/subjects/${subjectId}`,
+        method: 'GET',
+        success: function(response) {
+            if (response.success) {
+                const subject = response.subject;
+                const modalBody = $('#subjectModalBody');
+                modalBody.html(`
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Subject Information</h6>
+                            <p><strong>Code:</strong> ${subject.subject_code}</p>
+                            <p><strong>Name:</strong> ${subject.subject_name}</p>
+                            <p><strong>Units:</strong> ${subject.units}</p>
+                            <p><strong>Description:</strong> ${subject.description || 'N/A'}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Schedule Information</h6>
+                            <p><strong>Day:</strong> ${dayOfWeek || 'N/A'}</p>
+                            <p><strong>Time:</strong> ${startTime || 'N/A'} - ${endTime || 'N/A'}</p>
+                            <p><strong>Room:</strong> ${roomCode || 'N/A'}</p>
+                            <p><strong>Section:</strong> ${sectionName || 'N/A'}</p>
+                        </div>
+                    </div>
+                `);
+                $('#subjectModal').modal('show');
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

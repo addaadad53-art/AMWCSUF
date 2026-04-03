@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - QSU Attendance System{% endblock %}
+
+{% block menu_items %}
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('student_subjects') }}" aria-expanded="false">
+    <i class="ti ti-book"></i>
+    <span class="hide-menu">My Subjects</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('student_attendance') }}" aria-expanded="false">
+    <i class="ti ti-clipboard-check"></i>
+    <span class="hide-menu">My Attendance</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('enroll_subjects') }}" aria-expanded="false">
+    <i class="ti ti-plus"></i>
+    <span class="hide-menu">Enroll Subjects</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('settings') }}" aria-expanded="false">
+    <i class="ti ti-settings"></i>
+    <span class="hide-menu">Settings</span>
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Change Password</h5>
+        <div id="passwordAlert"></div>
+        <form id="changePasswordForm">
+          <div class="mb-3">
+            <label for="current_password" class="form-label">Current Password *</label>
+            <input type="password" class="form-control" id="current_password" name="current_password" required>
+          </div>
+          <div class="mb-3">
+            <label for="new_password" class="form-label">New Password *</label>
+            <input type="password" class="form-control" id="new_password" name="new_password" required>
+            <div class="form-text">Password must be at least 6 characters long.</div>
+          </div>
+          <div class="mb-3">
+            <label for="confirm_password" class="form-label">Confirm New Password *</label>
+            <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+          </div>
+          <button type="submit" class="btn btn-primary">
+            <span id="changePasswordText">Change Password</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Account Information</h5>
+        <div class="mb-3">
+          <label class="form-label">Full Name</label>
+          <p class="form-control-plaintext" id="accountName">-</p>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Email</label>
+          <p class="form-control-plaintext" id="accountEmail">-</p>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">User Type</label>
+          <p class="form-control-plaintext" id="accountType">-</p>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Account Status</label>
+          <p class="form-control-plaintext">
+            <span class="badge bg-success">Active</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  loadAccountInfo();
+});
+
+function loadAccountInfo() {
+  fetch('/api/auth/session')
+    .then(response => response.json())
+    .then(data => {
+      if (data.authenticated) {
+        document.getElementById('accountName').textContent = data.user.full_name;
+        document.getElementById('accountEmail').textContent = data.user.email;
+        document.getElementById('accountType').textContent = data.user.user_type.replace('_', ' ').toUpperCase();
+      }
+    })
+    .catch(error => {
+      console.error('Error loading account info:', error);
+    });
+}
+
+document.getElementById('changePasswordForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+
+  const currentPassword = document.getElementById('current_password').value;
+  const newPassword = document.getElementById('new_password').value;
+  const confirmPassword = document.getElementById('confirm_password').value;
+  const submitBtn = document.querySelector('button[type="submit"]');
+  const submitText = document.getElementById('changePasswordText');
+
+  // Clear previous alerts
+  document.getElementById('passwordAlert').innerHTML = '';
+
+  // Validate passwords
+  if (newPassword !== confirmPassword) {
+    showAlert('danger', 'New passwords do not match');
+    return;
+  }
+
+  if (newPassword.length < 6) {
+    showAlert('danger', 'New password must be at least 6 characters long');
+    return;
+  }
+
+  // Disable button and show loading
+  submitBtn.disabled = true;
+  submitText.textContent = 'Changing...';
+
+  fetch('/api/auth/change-password', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      current_password: currentPassword,
+      new_password: newPassword,
+      confirm_password: confirmPassword
+    })
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      showAlert('success', 'Password changed successfully');
+      document.getElementById('changePasswordForm').reset();
+    } else {
+      showAlert('danger', data.message);
+    }
+  })
+  .catch(error => {
+    showAlert('danger', 'An error occurred. Please try again.');
+    console.error('Error:', error);
+  })
+  .finally(() => {
+    // Re-enable button
+    submitBtn.disabled = false;
+    submitText.textContent = 'Change Password';
+  });
+});
+
+function showAlert(type, message) {
+  const alertContainer = document.getElementById('passwordAlert');
+  alertContainer.innerHTML = `
+    <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+      ${message}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  `;
+}
+</script>
+{% endblock %}

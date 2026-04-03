@@ -1,0 +1,379 @@
+{% extends "base.html" %}
+
+{% block title %}Subjects Management - QSU Attendance System{% endblock %}
+
+{% block menu_items %}
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-school"></i>
+    <span class="hide-menu">Academic Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('courses') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Courses</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('sections') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Sections</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('subjects') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Subjects</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('schedules') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Schedules</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-users"></i>
+    <span class="hide-menu">User Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Students</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('faculty') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Faculty</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('secretary') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Secretary</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Students</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_enrollments') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Enrollments</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-clipboard-check"></i>
+    <span class="hide-menu">Attendance</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('attendance_records') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Records</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('fingerprint_management') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Fingerprint Management</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('announcements') }}" aria-expanded="false">
+    <i class="ti ti-bell"></i>
+    <span class="hide-menu">Announcements</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('reports') }}" aria-expanded="false">
+    <i class="ti ti-file-text"></i>
+    <span class="hide-menu">Reports</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('settings') }}" aria-expanded="false">
+    <i class="ti ti-settings"></i>
+    <span class="hide-menu">Settings</span>
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h4 class="card-title mb-0">Subjects Management</h4>
+          <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSubjectModal">
+            <i class="ti ti-plus"></i> Add Subject
+          </button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover" id="subjectsTable">
+            <thead>
+              <tr>
+                <th>Subject Code</th>
+                <th>Subject Name</th>
+                <th>Units</th>
+                <th>Description</th>
+                <th>Schedules</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colspan="6" class="text-center">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Subject Modal -->
+<div class="modal fade" id="addSubjectModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Add New Subject</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="addSubjectForm">
+          <div class="mb-3">
+            <label for="subject_code" class="form-label">Subject Code *</label>
+            <input type="text" class="form-control" id="subject_code" name="subject_code" required>
+          </div>
+          <div class="mb-3">
+            <label for="subject_name" class="form-label">Subject Name *</label>
+            <input type="text" class="form-control" id="subject_name" name="subject_name" required>
+          </div>
+          <div class="mb-3">
+            <label for="units" class="form-label">Units *</label>
+            <select class="form-control" id="units" name="units" required>
+              <option value="">Select Units</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="description" class="form-label">Description</label>
+            <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="addSubject()">Add Subject</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Subject Modal -->
+<div class="modal fade" id="editSubjectModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Edit Subject</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="editSubjectForm">
+          <input type="hidden" id="edit_subject_id" name="subject_id">
+          <div class="mb-3">
+            <label for="edit_subject_code" class="form-label">Subject Code *</label>
+            <input type="text" class="form-control" id="edit_subject_code" name="subject_code" required>
+          </div>
+          <div class="mb-3">
+            <label for="edit_subject_name" class="form-label">Subject Name *</label>
+            <input type="text" class="form-control" id="edit_subject_name" name="subject_name" required>
+          </div>
+          <div class="mb-3">
+            <label for="edit_units" class="form-label">Units *</label>
+            <select class="form-control" id="edit_units" name="units" required>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="edit_description" class="form-label">Description</label>
+            <textarea class="form-control" id="edit_description" name="description" rows="3"></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="updateSubject()">Update Subject</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let subjectsData = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+  loadSubjects();
+});
+
+function loadSubjects() {
+  fetch('/api/subjects')
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        subjectsData = data.subjects;
+        renderSubjectsTable();
+      }
+    })
+    .catch(error => {
+      console.error('Error loading subjects:', error);
+    });
+}
+
+function renderSubjectsTable() {
+  const tbody = document.querySelector('#subjectsTable tbody');
+  tbody.innerHTML = subjectsData.map(subject => `
+    <tr>
+      <td>${subject.subject_code}</td>
+      <td>${subject.subject_name}</td>
+      <td>${subject.units}</td>
+      <td>${subject.description || '-'}</td>
+      <td>${subject.schedule_count}</td>
+      <td>
+        <button class="btn btn-sm btn-outline-primary me-1" onclick="editSubject(${subject.id})">
+          <i class="ti ti-edit"></i>
+        </button>
+        <button class="btn btn-sm btn-outline-danger" onclick="deleteSubject(${subject.id})">
+          <i class="ti ti-trash"></i>
+        </button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function addSubject() {
+  const form = document.getElementById('addSubjectForm');
+  const formData = new FormData(form);
+  const data = Object.fromEntries(formData);
+
+  fetch('/api/subjects', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data)
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      $('#addSubjectModal').modal('hide');
+      form.reset();
+      loadSubjects();
+      alert('Subject added successfully');
+    } else {
+      alert('Error: ' + data.message);
+    }
+  })
+  .catch(error => {
+    console.error('Error adding subject:', error);
+    alert('Error adding subject');
+  });
+}
+
+function editSubject(subjectId) {
+  const subject = subjectsData.find(s => s.id === subjectId);
+  if (subject) {
+    document.getElementById('edit_subject_id').value = subject.id;
+    document.getElementById('edit_subject_code').value = subject.subject_code;
+    document.getElementById('edit_subject_name').value = subject.subject_name;
+    document.getElementById('edit_units').value = subject.units;
+    document.getElementById('edit_description').value = subject.description || '';
+
+    $('#editSubjectModal').modal('show');
+  }
+}
+
+function updateSubject() {
+  const subjectId = document.getElementById('edit_subject_id').value;
+  const data = {
+    subject_code: document.getElementById('edit_subject_code').value,
+    subject_name: document.getElementById('edit_subject_name').value,
+    units: document.getElementById('edit_units').value,
+    description: document.getElementById('edit_description').value
+  };
+
+  fetch(`/api/subjects/${subjectId}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data)
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      $('#editSubjectModal').modal('hide');
+      loadSubjects();
+      alert('Subject updated successfully');
+    } else {
+      alert('Error: ' + data.message);
+    }
+  })
+  .catch(error => {
+    console.error('Error updating subject:', error);
+    alert('Error updating subject');
+  });
+}
+
+function deleteSubject(subjectId) {
+  if (confirm('Are you sure you want to delete this subject?')) {
+    fetch(`/api/subjects/${subjectId}`, {
+      method: 'DELETE'
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        loadSubjects();
+        alert('Subject deleted successfully');
+      } else {
+        alert('Error: ' + data.message);
+      }
+    })
+    .catch(error => {
+      console.error('Error deleting subject:', error);
+      alert('Error deleting subject');
+    });
+  }
+}
+</script>
+{% endblock %}

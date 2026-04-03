@@ -1,0 +1,393 @@
+{% extends "base.html" %}
+
+{% block title %}Pending Students - QSU Attendance System{% endblock %}
+
+{% block menu_items %}
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-school"></i>
+    <span class="hide-menu">Academic Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('courses') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Courses</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('sections') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Sections</span>
+      </a>
+    </li>
+    {% if session.get('user_type') == 'super_admin' %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('subjects') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Subjects</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('schedules') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Schedules</span>
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-users"></i>
+    <span class="hide-menu">User Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Students</span>
+      </a>
+    </li>
+    {% if session.get('user_type') == 'super_admin' %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('faculty') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Faculty</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('secretary') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Secretary</span>
+      </a>
+    </li>
+    {% endif %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Students</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_enrollments') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Enrollments</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-clipboard-check"></i>
+    <span class="hide-menu">Attendance</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('attendance_records') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Records</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('fingerprint_management') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Fingerprint Management</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('announcements') }}" aria-expanded="false">
+    <i class="ti ti-bell"></i>
+    <span class="hide-menu">Announcements</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('reports') }}" aria-expanded="false">
+    <i class="ti ti-file-text"></i>
+    <span class="hide-menu">Reports</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('settings') }}" aria-expanded="false">
+    <i class="ti ti-settings"></i>
+    <span class="hide-menu">Settings</span>
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">Pending Student Approvals</h4>
+        <p class="card-subtitle">Review and approve student registration requests</p>
+
+        <!-- Search -->
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <input type="text" class="form-control" id="searchInput" placeholder="Search by name, student number, or email">
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover" id="pendingStudentsTable">
+            <thead>
+              <tr>
+                <th>Student Number</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Course</th>
+                <th>Year Level</th>
+                <th>Registration Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colspan="7" class="text-center">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <div id="paginationInfo"></div>
+          <nav aria-label="Pending Students pagination">
+            <ul class="pagination" id="paginationControls"></ul>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Approve Student Modal -->
+<div class="modal fade" id="approveStudentModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Approve Student</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="studentInfo"></div>
+        <div class="mb-3">
+          <label for="section_id" class="form-label">Assign to Section</label>
+          <select class="form-control" id="section_id" name="section_id">
+            <option value="">No Section</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger me-auto" onclick="rejectStudent()">Reject</button>
+        <button type="button" class="btn btn-success" onclick="approveStudent()">Approve</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let allPendingStudentsData = [];
+let filteredPendingStudentsData = [];
+let sectionsData = [];
+let currentStudentId = null;
+let currentPage = 1;
+let itemsPerPage = 10;
+let searchQuery = '';
+
+document.addEventListener('DOMContentLoaded', function() {
+  loadAllPendingStudents();
+  loadSections();
+
+  // Add event listener for search input
+  document.getElementById('searchInput').addEventListener('input', function() {
+    searchQuery = this.value.trim().toLowerCase();
+    applyFilters();
+  });
+});
+
+function loadAllPendingStudents() {
+  fetch('/api/students/pending?limit=1000') // Load all pending students for client-side filtering
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        allPendingStudentsData = data.students;
+        applyFilters();
+      }
+    })
+    .catch(error => {
+      console.error('Error loading pending students:', error);
+    });
+}
+
+function applyFilters() {
+  filteredPendingStudentsData = allPendingStudentsData.filter(student => {
+    const matchesSearch = !searchQuery ||
+      `${student.first_name} ${student.middle_name || ''} ${student.last_name}`.toLowerCase().includes(searchQuery) ||
+      student.student_number.toLowerCase().includes(searchQuery) ||
+      student.email.toLowerCase().includes(searchQuery);
+
+    return matchesSearch;
+  });
+
+  currentPage = 1;
+  renderPendingStudentsTable();
+  renderPagination();
+}
+
+function loadSections() {
+  fetch('/api/sections')
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        sectionsData = data.sections;
+        populateSectionSelect();
+      }
+    })
+    .catch(error => {
+      console.error('Error loading sections:', error);
+    });
+}
+
+function populateSectionSelect() {
+  const sectionSelect = document.getElementById('section_id');
+  sectionSelect.innerHTML = '<option value="">No Section</option>' +
+    sectionsData.map(section => `<option value="${section.id}">${section.course_name} - ${section.section_name} (Year ${section.year_level})</option>`).join('');
+}
+
+function renderPendingStudentsTable() {
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const pageData = filteredPendingStudentsData.slice(startIndex, endIndex);
+
+  const tbody = document.querySelector('#pendingStudentsTable tbody');
+  tbody.innerHTML = pageData.map(student => `
+    <tr>
+      <td>${student.student_number}</td>
+      <td>${student.first_name} ${student.middle_name || ''} ${student.last_name}</td>
+      <td>${student.email}</td>
+      <td>${student.course_name}</td>
+      <td>${student.year_level}</td>
+      <td>${new Date(student.created_at).toLocaleDateString()}</td>
+      <td>
+        <button class="btn btn-sm btn-outline-success" onclick="showApproveModal(${student.id})">
+          <i class="ti ti-check"></i> Review
+        </button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderPagination() {
+  const paginationInfo = document.getElementById('paginationInfo');
+  const paginationControls = document.getElementById('paginationControls');
+
+  const totalItems = filteredPendingStudentsData.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+
+  // Info
+  const start = totalItems > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0;
+  const end = Math.min(currentPage * itemsPerPage, totalItems);
+  paginationInfo.innerHTML = `Showing ${start} to ${end} of ${totalItems} entries`;
+
+  // Controls
+  let controls = '';
+  if (currentPage > 1) {
+    controls += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${currentPage - 1})">Previous</a></li>`;
+  }
+  for (let i = Math.max(1, currentPage - 2); i <= Math.min(totalPages, currentPage + 2); i++) {
+    controls += `<li class="page-item ${i === currentPage ? 'active' : ''}"><a class="page-link" href="#" onclick="changePage(${i})">${i}</a></li>`;
+  }
+  if (currentPage < totalPages) {
+    controls += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${currentPage + 1})">Next</a></li>`;
+  }
+  paginationControls.innerHTML = controls;
+}
+
+function changePage(page) {
+  currentPage = page;
+  renderPendingStudentsTable();
+  renderPagination();
+}
+
+function showApproveModal(studentId) {
+  const student = allPendingStudentsData.find(s => s.id === studentId);
+  if (student) {
+    currentStudentId = studentId;
+    document.getElementById('studentInfo').innerHTML = `
+      <div class="mb-3">
+        <h6>Student Details</h6>
+        <p><strong>Name:</strong> ${student.first_name} ${student.middle_name || ''} ${student.last_name}</p>
+        <p><strong>Student Number:</strong> ${student.student_number}</p>
+        <p><strong>Email:</strong> ${student.email}</p>
+        <p><strong>Phone:</strong> ${student.phone || 'Not provided'}</p>
+        <p><strong>Course:</strong> ${student.course_name}</p>
+        <p><strong>Year Level:</strong> ${student.year_level}</p>
+      </div>
+    `;
+
+    // Set section selection if student has one
+    document.getElementById('section_id').value = student.section_id || '';
+
+    $('#approveStudentModal').modal('show');
+  }
+}
+
+function approveStudent() {
+  const sectionId = document.getElementById('section_id').value;
+
+  fetch(`/api/students/${currentStudentId}/approve`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      section_id: sectionId || null
+    })
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      $('#approveStudentModal').modal('hide');
+      loadAllPendingStudents();
+      alert('Student approved successfully');
+    } else {
+      alert('Error: ' + data.message);
+    }
+  })
+  .catch(error => {
+    console.error('Error approving student:', error);
+    alert('Error approving student');
+  });
+}
+
+function rejectStudent() {
+  if (confirm('Are you sure you want to reject this student? This action cannot be undone.')) {
+    fetch(`/api/students/${currentStudentId}/reject`, {
+      method: 'POST'
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        $('#approveStudentModal').modal('hide');
+        loadAllPendingStudents();
+        alert('Student rejected');
+      } else {
+        alert('Error: ' + data.message);
+      }
+    })
+    .catch(error => {
+      console.error('Error rejecting student:', error);
+      alert('Error rejecting student');
+    });
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+
+{% block title %}Courses Management - QSU Attendance System{% endblock %}
+
+{% block menu_items %}
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-school"></i>
+    <span class="hide-menu">Academic Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('courses') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Courses</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('sections') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Sections</span>
+      </a>
+    </li>
+    {% if session.get('user_type') == 'super_admin' %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('subjects') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Subjects</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('schedules') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Schedules</span>
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-users"></i>
+    <span class="hide-menu">User Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Students</span>
+      </a>
+    </li>
+    {% if session.get('user_type') == 'super_admin' %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('faculty') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Faculty</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('secretary') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Secretary</span>
+      </a>
+    </li>
+    {% endif %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Students</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_enrollments') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Enrollments</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-clipboard-check"></i>
+    <span class="hide-menu">Attendance</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('attendance_records') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Records</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('fingerprint_management') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Fingerprint Management</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('announcements') }}" aria-expanded="false">
+    <i class="ti ti-bell"></i>
+    <span class="hide-menu">Announcements</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('reports') }}" aria-expanded="false">
+    <i class="ti ti-file-text"></i>
+    <span class="hide-menu">Reports</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('settings') }}" aria-expanded="false">
+    <i class="ti ti-settings"></i>
+    <span class="hide-menu">Settings</span>
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h4 class="card-title mb-0">Courses Management</h4>
+          <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addCourseModal">
+            <i class="ti ti-plus"></i> Add Course
+          </button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover" id="coursesTable">
+            <thead>
+              <tr>
+                <th>Course Code</th>
+                <th>Course Name</th>
+                <th>Description</th>
+                <th>Sections</th>
+                <th>Students</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colspan="6" class="text-center">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Course Modal -->
+<div class="modal fade" id="addCourseModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Add New Course</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="addCourseForm">
+          <div class="mb-3">
+            <label for="course_code" class="form-label">Course Code *</label>
+            <input type="text" class="form-control" id="course_code" name="course_code" required>
+          </div>
+          <div class="mb-3">
+            <label for="course_name" class="form-label">Course Name *</label>
+            <input type="text" class="form-control" id="course_name" name="course_name" required>
+          </div>
+          <div class="mb-3">
+            <label for="description" class="form-label">Description</label>
+            <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="addCourse()">Add Course</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Course Modal -->
+<div class="modal fade" id="editCourseModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Edit Course</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="editCourseForm">
+          <input type="hidden" id="edit_course_id" name="course_id">
+          <div class="mb-3">
+            <label for="edit_course_code" class="form-label">Course Code *</label>
+            <input type="text" class="form-control" id="edit_course_code" name="course_code" required>
+          </div>
+          <div class="mb-3">
+            <label for="edit_course_name" class="form-label">Course Name *</label>
+            <input type="text" class="form-control" id="edit_course_name" name="course_name" required>
+          </div>
+          <div class="mb-3">
+            <label for="edit_description" class="form-label">Description</label>
+            <textarea class="form-control" id="edit_description" name="description" rows="3"></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="updateCourse()">Update Course</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let coursesData = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+  loadCourses();
+});
+
+function loadCourses() {
+  fetch('/api/courses')
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        coursesData = data.courses;
+        renderCoursesTable();
+      }
+    })
+    .catch(error => {
+      console.error('Error loading courses:', error);
+    });
+}
+
+function renderCoursesTable() {
+  const tbody = document.querySelector('#coursesTable tbody');
+  tbody.innerHTML = coursesData.map(course => `
+    <tr>
+      <td>${course.course_code}</td>
+      <td>${course.course_name}</td>
+      <td>${course.description || '-'}</td>
+      <td>${course.section_count}</td>
+      <td>${course.student_count}</td>
+      <td>
+        <button class="btn btn-sm btn-outline-primary me-1" onclick="editCourse(${course.id})">
+          <i class="ti ti-edit"></i>
+        </button>
+        <button class="btn btn-sm btn-outline-danger" onclick="deleteCourse(${course.id})">
+          <i class="ti ti-trash"></i>
+        </button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function addCourse() {
+  const form = document.getElementById('addCourseForm');
+  const formData = new FormData(form);
+  const data = Object.fromEntries(formData);
+
+  fetch('/api/courses', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data)
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      $('#addCourseModal').modal('hide');
+      form.reset();
+      loadCourses();
+      alert('Course added successfully');
+    } else {
+      alert('Error: ' + data.message);
+    }
+  })
+  .catch(error => {
+    console.error('Error adding course:', error);
+    alert('Error adding course');
+  });
+}
+
+function editCourse(courseId) {
+  const course = coursesData.find(c => c.id === courseId);
+  if (course) {
+    document.getElementById('edit_course_id').value = course.id;
+    document.getElementById('edit_course_code').value = course.course_code;
+    document.getElementById('edit_course_name').value = course.course_name;
+    document.getElementById('edit_description').value = course.description || '';
+
+    $('#editCourseModal').modal('show');
+  }
+}
+
+function updateCourse() {
+  const courseId = document.getElementById('edit_course_id').value;
+  const data = {
+    course_code: document.getElementById('edit_course_code').value,
+    course_name: document.getElementById('edit_course_name').value,
+    description: document.getElementById('edit_description').value
+  };
+
+  fetch(`/api/courses/${courseId}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data)
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      $('#editCourseModal').modal('hide');
+      loadCourses();
+      alert('Course updated successfully');
+    } else {
+      alert('Error: ' + data.message);
+    }
+  })
+  .catch(error => {
+    console.error('Error updating course:', error);
+    alert('Error updating course');
+  });
+}
+
+function deleteCourse(courseId) {
+  if (confirm('Are you sure you want to delete this course?')) {
+    fetch(`/api/courses/${courseId}`, {
+      method: 'DELETE'
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        loadCourses();
+        alert('Course deleted successfully');
+      } else {
+        alert('Error: ' + data.message);
+      }
+    })
+    .catch(error => {
+      console.error('Error deleting course:', error);
+      alert('Error deleting course');
+    });
+  }
+}
+</script>
+{% endblock %}

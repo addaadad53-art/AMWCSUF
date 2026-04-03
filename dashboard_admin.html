@@ -1,0 +1,432 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - QSU Attendance System{% endblock %}
+
+{% block extra_head %}
+<style>
+  :root {
+    --admin-indigo: #4f46e5;
+    --admin-amber: #d97706;
+    --admin-purple: #7e22ce;
+    --admin-teal: #0f766e;
+  }
+
+  .bg-admin-indigo { background-color: var(--admin-indigo) !important; }
+  .bg-admin-amber { background-color: var(--admin-amber) !important; }
+  .bg-admin-purple { background-color: var(--admin-purple) !important; }
+  .bg-admin-teal { background-color: var(--admin-teal) !important; }
+
+  .btn-admin-outline-indigo,
+  .btn-admin-outline-amber,
+  .btn-admin-outline-purple,
+  .btn-admin-outline-teal {
+    background: #fff;
+    font-weight: 600;
+    transition: all 0.2s ease;
+  }
+
+  .btn-admin-outline-indigo {
+    color: var(--admin-indigo);
+    border-color: var(--admin-indigo);
+  }
+
+  .btn-admin-outline-indigo:hover,
+  .btn-admin-outline-indigo:focus {
+    color: #fff;
+    background-color: var(--admin-indigo);
+    border-color: var(--admin-indigo);
+  }
+
+  .btn-admin-outline-amber {
+    color: var(--admin-amber);
+    border-color: var(--admin-amber);
+  }
+
+  .btn-admin-outline-amber:hover,
+  .btn-admin-outline-amber:focus {
+    color: #fff;
+    background-color: var(--admin-amber);
+    border-color: var(--admin-amber);
+  }
+
+  .btn-admin-outline-purple {
+    color: var(--admin-purple);
+    border-color: var(--admin-purple);
+  }
+
+  .btn-admin-outline-purple:hover,
+  .btn-admin-outline-purple:focus {
+    color: #fff;
+    background-color: var(--admin-purple);
+    border-color: var(--admin-purple);
+  }
+
+  .btn-admin-outline-teal {
+    color: var(--admin-teal);
+    border-color: var(--admin-teal);
+  }
+
+  .btn-admin-outline-teal:hover,
+  .btn-admin-outline-teal:focus {
+    color: #fff;
+    background-color: var(--admin-teal);
+    border-color: var(--admin-teal);
+  }
+
+  .analytics-box-official {
+    background-color: #39CB7F;
+    border: 1px solid #39CB7F;
+    color: #ffffff;
+  }
+
+  .analytics-box-pending {
+    background-color: #D97706;
+    border: 1px solid #D97706;
+    color: #ffffff;
+  }
+
+  .analytics-box-official .label,
+  .analytics-box-pending .label {
+    color: rgba(255, 255, 255, 0.9);
+  }
+</style>
+{% endblock %}
+
+{% block menu_items %}
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-school"></i>
+    <span class="hide-menu">Academic Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('courses') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Courses</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('sections') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Sections</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('subjects') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Subjects</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('schedules') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Schedules</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-users"></i>
+    <span class="hide-menu">User Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Students</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('faculty') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Faculty</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('secretary') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Secretary</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Students</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_enrollments') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Enrollments</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-clipboard-check"></i>
+    <span class="hide-menu">Attendance</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('attendance_records') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Records</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('fingerprint_management') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Fingerprint Management</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('announcements') }}" aria-expanded="false">
+    <i class="ti ti-bell"></i>
+    <span class="hide-menu">Announcements</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('reports') }}" aria-expanded="false">
+    <i class="ti ti-file-text"></i>
+    <span class="hide-menu">Reports</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('settings') }}" aria-expanded="false">
+    <i class="ti ti-settings"></i>
+    <span class="hide-menu">Settings</span>
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">Admin Dashboard</h4>
+        <h6 class="card-subtitle">Welcome to QSU Attendance System</h6>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <!-- Statistics Cards -->
+  <div class="col-lg-3 col-md-6">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="me-3">
+            <div class="bg-admin-indigo rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+              <i class="ti ti-users text-white fs-6"></i>
+            </div>
+          </div>
+          <div>
+            <h6 class="card-title mb-1">Total Students</h6>
+            <h4 class="mb-0" id="totalStudents">0</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-3 col-md-6">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="me-3">
+            <div class="bg-admin-amber rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+              <i class="ti ti-user-check text-white fs-6"></i>
+            </div>
+          </div>
+          <div>
+            <h6 class="card-title mb-1">Pending Students</h6>
+            <h4 class="mb-0" id="pendingStudents">0</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-3 col-md-6">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="me-3">
+            <div class="bg-admin-purple rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+              <i class="ti ti-user text-white fs-6"></i>
+            </div>
+          </div>
+          <div>
+            <h6 class="card-title mb-1">Faculty</h6>
+            <h4 class="mb-0" id="totalFaculty">0</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-3 col-md-6">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="me-3">
+            <div class="bg-admin-teal rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+              <i class="ti ti-school text-white fs-6"></i>
+            </div>
+          </div>
+          <div>
+            <h6 class="card-title mb-1">Courses</h6>
+            <h4 class="mb-0" id="totalCourses">0</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">CITCS Official Enrollment Analytics</h5>
+        <p class="text-muted mb-4">Officially enrolled students under CITCS programs.</p>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <div class="analytics-box-official rounded p-3 h-100">
+              <div class="label small">Officially Enrolled</div>
+              <h3 class="mb-0" id="citcsOfficialCount">0</h3>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="analytics-box-pending rounded p-3 h-100">
+              <div class="label small">Pending Applications</div>
+              <h3 class="mb-0" id="citcsPendingCount">0</h3>
+            </div>
+          </div>
+        </div>
+
+        <h6 class="fw-semibold mb-2">Program Breakdown</h6>
+        <div class="table-responsive mb-4">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>Program</th>
+                <th>Officially Enrolled</th>
+                <th>Share</th>
+              </tr>
+            </thead>
+            <tbody id="citcsProgramTable">
+              <tr>
+                <td colspan="3" class="text-center">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h6 class="fw-semibold mb-2">Year Level Breakdown</h6>
+        <div id="citcsYearBreakdown">
+          <p class="text-muted mb-0">Loading...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Quick Actions</h5>
+        <div class="d-grid gap-2">
+          <a href="{{ url_for('courses') }}" class="btn btn-admin-outline-teal">Manage Courses</a>
+          <a href="{{ url_for('students') }}" class="btn btn-admin-outline-indigo">Manage Students</a>
+          <a href="{{ url_for('pending_students') }}" class="btn btn-outline-success">Approve Students</a>
+          <a href="{{ url_for('pending_enrollments') }}" class="btn btn-admin-outline-teal">Approve Enrollments</a>
+          <a href="{{ url_for('reports') }}" class="btn btn-admin-outline-purple">Generate Reports</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  loadDashboardData();
+});
+
+function loadDashboardData() {
+  // Load dashboard statistics
+  fetch('/api/dashboard/admin')
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        document.getElementById('totalStudents').textContent = data.stats.total_students;
+        document.getElementById('pendingStudents').textContent = data.stats.pending_students;
+        document.getElementById('totalFaculty').textContent = data.stats.total_faculty;
+        document.getElementById('totalCourses').textContent = data.stats.total_courses;
+
+        renderCitcsAnalytics(data.citcs_analytics || {});
+      }
+    })
+    .catch(error => {
+      console.error('Error loading dashboard data:', error);
+    });
+}
+
+function renderCitcsAnalytics(analytics) {
+  const total = analytics.officially_enrolled || 0;
+  const pending = analytics.pending || 0;
+  const programs = analytics.by_program || [];
+  const years = analytics.by_year || [];
+
+  document.getElementById('citcsOfficialCount').textContent = total;
+  document.getElementById('citcsPendingCount').textContent = pending;
+
+  const programTable = document.getElementById('citcsProgramTable');
+  if (programs.length > 0) {
+    programTable.innerHTML = programs.map(program => {
+      const share = total > 0 ? ((program.enrolled_count / total) * 100).toFixed(1) : '0.0';
+      return `
+        <tr>
+          <td>
+            <div class="fw-semibold">${program.course_code}</div>
+            <small class="text-muted">${program.course_name}</small>
+          </td>
+          <td>${program.enrolled_count}</td>
+          <td>${share}%</td>
+        </tr>
+      `;
+    }).join('');
+  } else {
+    programTable.innerHTML = '<tr><td colspan="3" class="text-center">No official CITCS enrollees yet</td></tr>';
+  }
+
+  const yearBreakdown = document.getElementById('citcsYearBreakdown');
+  if (years.length > 0) {
+    yearBreakdown.innerHTML = years.map(year => {
+      const percentage = total > 0 ? ((year.enrolled_count / total) * 100).toFixed(1) : '0.0';
+      return `
+        <div class="mb-3">
+          <div class="d-flex justify-content-between mb-1">
+            <span>Year ${year.year_level}</span>
+            <span class="fw-semibold">${year.enrolled_count} (${percentage}%)</span>
+          </div>
+          <div class="progress" style="height: 8px;">
+            <div class="progress-bar bg-primary" role="progressbar" style="width: ${percentage}%" aria-valuenow="${percentage}" aria-valuemin="0" aria-valuemax="100"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } else {
+    yearBreakdown.innerHTML = '<p class="text-muted mb-0">No year-level data available yet.</p>';
+  }
+}
+</script>
+{% endblock %}

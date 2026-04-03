@@ -1,0 +1,723 @@
+{% extends "base.html" %}
+
+{% block title %}Students Management - QSU Attendance System{% endblock %}
+
+{% block extra_head %}
+<style>
+  .bg-pending-custom {
+    background-color: #D97706 !important;
+    color: #ffffff;
+  }
+</style>
+{% endblock %}
+
+{% block menu_items %}
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-school"></i>
+    <span class="hide-menu">Academic Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('courses') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Courses</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('sections') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Sections</span>
+      </a>
+    </li>
+    {% if session.get('user_type') == 'super_admin' %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('subjects') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Subjects</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('schedules') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Schedules</span>
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-users"></i>
+    <span class="hide-menu">User Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Students</span>
+      </a>
+    </li>
+    {% if session.get('user_type') == 'super_admin' %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('faculty') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Faculty</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('secretary') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Secretary</span>
+      </a>
+    </li>
+    {% endif %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Students</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_enrollments') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Enrollments</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-clipboard-check"></i>
+    <span class="hide-menu">Attendance</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('attendance_records') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Records</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('fingerprint_management') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Fingerprint Management</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('announcements') }}" aria-expanded="false">
+    <i class="ti ti-bell"></i>
+    <span class="hide-menu">Announcements</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('reports') }}" aria-expanded="false">
+    <i class="ti ti-file-text"></i>
+    <span class="hide-menu">Reports</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('settings') }}" aria-expanded="false">
+    <i class="ti ti-settings"></i>
+    <span class="hide-menu">Settings</span>
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h4 class="card-title mb-0">Students Management</h4>
+          <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addStudentModal">
+            <i class="ti ti-plus"></i> Add Student
+          </button>
+        </div>
+
+        <!-- Filters -->
+        <div class="row mb-3">
+          <div class="col-md-3">
+            <label for="searchInput" class="form-label">Search</label>
+            <input type="text" class="form-control" id="searchInput" placeholder="Search by name or student number">
+          </div>
+          <div class="col-md-3">
+            <label for="statusFilter" class="form-label">Status</label>
+            <select class="form-control" id="statusFilter">
+              <option value="">All Status</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="enrolled">Enrolled</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label for="courseFilter" class="form-label">Course</label>
+            <select class="form-control" id="courseFilter">
+              <option value="">All Courses</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover" id="studentsTable">
+            <thead>
+              <tr>
+                <th>Student Number</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Course</th>
+                <th>Year</th>
+                <th>Section</th>
+                <th>Status</th>
+                <th>Fingerprint</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colspan="9" class="text-center">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <div id="paginationInfo"></div>
+          <nav aria-label="Students pagination">
+            <ul class="pagination" id="paginationControls"></ul>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Student Modal -->
+<div class="modal fade" id="addStudentModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Add New Student</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="addStudentForm">
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="first_name" class="form-label">First Name *</label>
+              <input type="text" class="form-control" id="first_name" name="first_name" required>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="last_name" class="form-label">Last Name *</label>
+              <input type="text" class="form-control" id="last_name" name="last_name" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="middle_name" class="form-label">Middle Name</label>
+            <input type="text" class="form-control" id="middle_name" name="middle_name">
+          </div>
+          <div class="mb-3">
+            <label for="email" class="form-label">Email *</label>
+            <input type="email" class="form-control" id="email" name="email" required>
+          </div>
+          <div class="mb-3">
+            <label for="phone" class="form-label">Phone</label>
+            <input type="tel" class="form-control" id="phone" name="phone">
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="student_number" class="form-label">Student Number *</label>
+              <input type="text" class="form-control" id="student_number" name="student_number" required>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="year_level" class="form-label">Year Level *</label>
+              <select class="form-control" id="year_level" name="year_level" required>
+                <option value="">Select Year</option>
+                <option value="1">1st Year</option>
+                <option value="2">2nd Year</option>
+                <option value="3">3rd Year</option>
+                <option value="4">4th Year</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="course_id" class="form-label">Course *</label>
+              <select class="form-control" id="course_id" name="course_id" required>
+                <option value="">Select Course</option>
+              </select>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="section_id" class="form-label">Section</label>
+              <select class="form-control" id="section_id" name="section_id">
+                <option value="">Select Section</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="password" class="form-label">Password *</label>
+              <input type="password" class="form-control" id="password" name="password" autocomplete="new-password" required>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="confirm_password" class="form-label">Confirm Password *</label>
+              <input type="password" class="form-control" id="confirm_password" name="confirm_password" autocomplete="new-password" required>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="addStudent()">Add Student</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Student Modal -->
+<div class="modal fade" id="editStudentModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Edit Student</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="editStudentForm">
+          <input type="hidden" id="edit_student_id" name="student_id">
+          <!-- Similar fields as add form -->
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="edit_first_name" class="form-label">First Name *</label>
+              <input type="text" class="form-control" id="edit_first_name" name="first_name" required>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="edit_last_name" class="form-label">Last Name *</label>
+              <input type="text" class="form-control" id="edit_last_name" name="last_name" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="edit_middle_name" class="form-label">Middle Name</label>
+            <input type="text" class="form-control" id="edit_middle_name" name="middle_name">
+          </div>
+          <div class="mb-3">
+            <label for="edit_email" class="form-label">Email *</label>
+            <input type="email" class="form-control" id="edit_email" name="email" required>
+          </div>
+          <div class="mb-3">
+            <label for="edit_phone" class="form-label">Phone</label>
+            <input type="tel" class="form-control" id="edit_phone" name="phone">
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="edit_student_number" class="form-label">Student Number *</label>
+              <input type="text" class="form-control" id="edit_student_number" name="student_number" required>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="edit_year_level" class="form-label">Year Level *</label>
+              <select class="form-control" id="edit_year_level" name="year_level" required>
+                <option value="1">1st Year</option>
+                <option value="2">2nd Year</option>
+                <option value="3">3rd Year</option>
+                <option value="4">4th Year</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="edit_course_id" class="form-label">Course *</label>
+              <select class="form-control" id="edit_course_id" name="course_id" required>
+                <option value="">Select Course</option>
+              </select>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="edit_section_id" class="form-label">Section</label>
+              <select class="form-control" id="edit_section_id" name="section_id">
+                <option value="">Select Section</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="edit_enrollment_status" class="form-label">Enrollment Status</label>
+            <select class="form-control" id="edit_enrollment_status" name="enrollment_status">
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="enrolled">Enrolled</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="edit_password" class="form-label">Password (leave blank to keep current)</label>
+            <div class="input-group">
+              <input type="password" class="form-control" id="edit_password" name="password" autocomplete="new-password">
+              <button class="btn btn-outline-secondary d-flex align-items-center justify-content-center" type="button" id="toggleEditPassword" style="width: 40px;">
+                <iconify-icon icon="mdi:eye-off" id="editPasswordIcon" width="20" height="20"></iconify-icon>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="updateStudent()">Update Student</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let allStudentsData = [];
+let filteredStudentsData = [];
+let coursesData = [];
+let sectionsData = [];
+let currentPage = 1;
+let itemsPerPage = 10;
+let searchQuery = '';
+let statusFilter = '';
+let courseFilter = '';
+
+document.addEventListener('DOMContentLoaded', function() {
+  loadCourses();
+  loadAllStudents();
+
+  // Add event listeners for section loading
+  document.getElementById('course_id').addEventListener('change', loadSectionsForAdd);
+  document.getElementById('year_level').addEventListener('change', loadSectionsForAdd);
+  document.getElementById('edit_course_id').addEventListener('change', loadSectionsForEdit);
+  document.getElementById('edit_year_level').addEventListener('change', loadSectionsForEdit);
+
+  // Add event listener for search input
+  document.getElementById('searchInput').addEventListener('input', function() {
+    searchQuery = this.value.trim().toLowerCase();
+    applyFilters();
+  });
+
+  // Add event listeners for filters
+  document.getElementById('statusFilter').addEventListener('change', function() {
+    statusFilter = this.value;
+    applyFilters();
+  });
+  document.getElementById('courseFilter').addEventListener('change', function() {
+    courseFilter = this.value;
+    applyFilters();
+  });
+});
+
+function loadCourses() {
+  fetch('/api/courses')
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        coursesData = data.courses;
+        populateCourseSelects();
+      }
+    })
+    .catch(error => {
+      console.error('Error loading courses:', error);
+    });
+}
+
+function populateCourseSelects() {
+  const courseSelects = ['course_id', 'edit_course_id', 'courseFilter'];
+  courseSelects.forEach(selectId => {
+    const select = document.getElementById(selectId);
+    if (select) {
+      select.innerHTML = '<option value="">Select Course</option>' +
+        coursesData.map(course => `<option value="${course.id}">${course.course_name}</option>`).join('');
+    }
+  });
+}
+
+function loadSectionsForAdd() {
+  const courseId = document.getElementById('course_id').value;
+  const yearLevel = document.getElementById('year_level').value;
+  loadSections(courseId, yearLevel, 'section_id');
+}
+
+function loadSectionsForEdit(callback) {
+  const courseId = document.getElementById('edit_course_id').value;
+  const yearLevel = document.getElementById('edit_year_level').value;
+  loadSections(courseId, yearLevel, 'edit_section_id', callback);
+}
+
+function loadSections(courseId, yearLevel, selectId, callback) {
+  if (!courseId || !yearLevel) {
+    // Clear sections if course or year level not selected
+    document.getElementById(selectId).innerHTML = '<option value="">Select Section</option>';
+    if (callback) callback();
+    return;
+  }
+
+  const url = `/api/sections?course_id=${courseId}&year_level=${yearLevel}`;
+  fetch(url)
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        sectionsData = data.sections;
+        populateSectionSelect(selectId);
+        if (callback) callback();
+      }
+    })
+    .catch(error => {
+      console.error('Error loading sections:', error);
+    });
+}
+
+function populateSectionSelect(selectId) {
+  const select = document.getElementById(selectId);
+  select.innerHTML = '<option value="">Select Section</option>';
+  sectionsData.forEach(section => {
+    select.innerHTML += `<option value="${section.id}">${section.section_name}</option>`;
+  });
+}
+
+function loadAllStudents() {
+  fetch('/api/students?limit=1000') // Load all students for client-side filtering
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        allStudentsData = data.students;
+        applyFilters();
+      }
+    })
+    .catch(error => {
+      console.error('Error loading students:', error);
+    });
+}
+
+function applyFilters() {
+  filteredStudentsData = allStudentsData.filter(student => {
+    const matchesSearch = !searchQuery ||
+      `${student.first_name} ${student.middle_name || ''} ${student.last_name}`.toLowerCase().includes(searchQuery) ||
+      student.student_number.toLowerCase().includes(searchQuery) ||
+      student.email.toLowerCase().includes(searchQuery);
+
+    const matchesStatus = !statusFilter || student.enrollment_status === statusFilter;
+    const matchesCourse = !courseFilter || student.course_id == courseFilter;
+
+    return matchesSearch && matchesStatus && matchesCourse;
+  });
+
+  currentPage = 1;
+  renderStudentsTable();
+  renderPagination();
+}
+
+function renderStudentsTable() {
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const pageData = filteredStudentsData.slice(startIndex, endIndex);
+
+  const tbody = document.querySelector('#studentsTable tbody');
+  tbody.innerHTML = pageData.map(student => `
+    <tr>
+      <td>${student.student_number}</td>
+      <td>${student.first_name} ${student.middle_name || ''} ${student.last_name}</td>
+      <td>${student.email}</td>
+      <td>${student.course_name}</td>
+      <td>${student.year_level}</td>
+      <td>${student.section_name || '-'}</td>
+      <td>
+        <span class="badge bg-${getStatusColor(student.enrollment_status)}">${student.enrollment_status}</span>
+      </td>
+      <td>
+        <span class="badge bg-${student.fingerprint_enrolled ? 'success' : 'danger'}">
+          ${student.fingerprint_enrolled ? 'Enrolled' : 'Not Enrolled'}
+        </span>
+      </td>
+      <td>
+        <button class="btn btn-sm btn-outline-primary me-1" onclick="editStudent(${student.id})">
+          <i class="ti ti-edit"></i>
+        </button>
+        <button class="btn btn-sm btn-outline-danger" onclick="deleteStudent(${student.id})">
+          <i class="ti ti-trash"></i>
+        </button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderPagination() {
+  const paginationInfo = document.getElementById('paginationInfo');
+  const paginationControls = document.getElementById('paginationControls');
+
+  const totalItems = filteredStudentsData.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+
+  // Info
+  const start = totalItems > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0;
+  const end = Math.min(currentPage * itemsPerPage, totalItems);
+  paginationInfo.innerHTML = `Showing ${start} to ${end} of ${totalItems} entries`;
+
+  // Controls
+  let controls = '';
+  if (currentPage > 1) {
+    controls += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${currentPage - 1})">Previous</a></li>`;
+  }
+  for (let i = Math.max(1, currentPage - 2); i <= Math.min(totalPages, currentPage + 2); i++) {
+    controls += `<li class="page-item ${i === currentPage ? 'active' : ''}"><a class="page-link" href="#" onclick="changePage(${i})">${i}</a></li>`;
+  }
+  if (currentPage < totalPages) {
+    controls += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${currentPage + 1})">Next</a></li>`;
+  }
+  paginationControls.innerHTML = controls;
+}
+
+function changePage(page) {
+  currentPage = page;
+  renderStudentsTable();
+  renderPagination();
+}
+
+function getStatusColor(status) {
+  switch (status) {
+    case 'approved': return 'success';
+    case 'pending': return 'pending-custom';
+    case 'enrolled': return 'info';
+    case 'inactive': return 'secondary';
+    default: return 'secondary';
+  }
+}
+
+function addStudent() {
+  const form = document.getElementById('addStudentForm');
+  const formData = new FormData(form);
+  const data = Object.fromEntries(formData);
+
+  // Validate passwords match
+  if (data.password !== data.confirm_password) {
+    alert('Passwords do not match');
+    return;
+  }
+
+  fetch('/api/students', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data)
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      $('#addStudentModal').modal('hide');
+      form.reset();
+      loadAllStudents();
+      alert('Student added successfully');
+    } else {
+      alert('Error: ' + data.message);
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    alert('An error occurred while deleting the student');
+  });
+}
+
+// Toggle password visibility for edit modal
+document.getElementById('toggleEditPassword').addEventListener('click', function() {
+  const passwordInput = document.getElementById('edit_password');
+  const icon = document.getElementById('editPasswordIcon');
+  if (passwordInput.type === 'password') {
+    passwordInput.type = 'text';
+    icon.setAttribute('icon', 'mdi:eye');
+  } else {
+    passwordInput.type = 'password';
+    icon.setAttribute('icon', 'mdi:eye-off');
+  }
+});
+
+function editStudent(studentId) {
+  const student = allStudentsData.find(s => s.id === studentId);
+  if (student) {
+    document.getElementById('edit_student_id').value = student.id;
+    document.getElementById('edit_first_name').value = student.first_name;
+    document.getElementById('edit_last_name').value = student.last_name;
+    document.getElementById('edit_middle_name').value = student.middle_name || '';
+    document.getElementById('edit_email').value = student.email;
+    document.getElementById('edit_phone').value = student.phone || '';
+    document.getElementById('edit_student_number').value = student.student_number;
+    document.getElementById('edit_year_level').value = student.year_level;
+    document.getElementById('edit_course_id').value = student.course_id;
+    document.getElementById('edit_enrollment_status').value = student.enrollment_status;
+
+    // Always clear password field to avoid accidental autofill overwriting the student's password
+    document.getElementById('edit_password').value = '';
+
+    // Load sections for the selected course and year level, then set the section value
+    loadSectionsForEdit(() => {
+      document.getElementById('edit_section_id').value = student.section_id || '';
+    });
+
+    $('#editStudentModal').modal('show');
+  }
+}
+
+function updateStudent() {
+  const studentId = document.getElementById('edit_student_id').value;
+  const data = {
+    first_name: document.getElementById('edit_first_name').value,
+    last_name: document.getElementById('edit_last_name').value,
+    middle_name: document.getElementById('edit_middle_name').value,
+    email: document.getElementById('edit_email').value,
+    phone: document.getElementById('edit_phone').value,
+    student_number: document.getElementById('edit_student_number').value,
+    year_level: document.getElementById('edit_year_level').value,
+    course_id: document.getElementById('edit_course_id').value,
+    section_id: document.getElementById('edit_section_id').value,
+    enrollment_status: document.getElementById('edit_enrollment_status').value,
+    password: document.getElementById('edit_password').value
+  };
+
+  fetch(`/api/students/${studentId}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data)
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      $('#editStudentModal').modal('hide');
+      loadAllStudents();
+      alert('Student updated successfully');
+    } else {
+      alert('Error: ' + data.message);
+    }
+  })
+  .catch(error => {
+    console.error('Error updating student:', error);
+    alert('Error updating student');
+  });
+}
+
+function deleteStudent(studentId) {
+  if (confirm('Are you sure you want to delete this student?')) {
+    fetch(`/api/students/${studentId}`, {
+      method: 'DELETE'
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        loadAllStudents();
+        alert('Student deleted successfully');
+      } else {
+        alert('Error: ' + data.message);
+      }
+    })
+    .catch(error => {
+      console.error('Error deleting student:', error);
+      alert('Error deleting student');
+    });
+  }
+}
+</script>
+{% endblock %}

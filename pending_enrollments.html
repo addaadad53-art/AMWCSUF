@@ -1,0 +1,513 @@
+{% extends "base.html" %}
+
+{% block title %}Pending Enrollments - QSU Attendance System{% endblock %}
+
+{% block menu_items %}
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-school"></i>
+    <span class="hide-menu">Academic Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('courses') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Courses</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('sections') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Sections</span>
+      </a>
+    </li>
+    {% if session.get('user_type') == 'super_admin' %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('subjects') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Subjects</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('schedules') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Schedules</span>
+      </a>
+    </li>
+    {% endif %}
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-users"></i>
+    <span class="hide-menu">User Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Students</span>
+      </a>
+    </li>
+    {% if session.get('user_type') == 'super_admin' %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('faculty') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Faculty</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('secretary') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Secretary</span>
+      </a>
+    </li>
+    {% endif %}
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Students</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_enrollments') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Enrollments</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-clipboard-check"></i>
+    <span class="hide-menu">Attendance</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('attendance_records') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Records</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('fingerprint_management') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Fingerprint Management</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('announcements') }}" aria-expanded="false">
+    <i class="ti ti-bell"></i>
+    <span class="hide-menu">Announcements</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('reports') }}" aria-expanded="false">
+    <i class="ti ti-file-text"></i>
+    <span class="hide-menu">Reports</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('settings') }}" aria-expanded="false">
+    <i class="ti ti-settings"></i>
+    <span class="hide-menu">Settings</span>
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div>
+            <h4 class="card-title">Pending Subject Enrollments</h4>
+            <h6 class="card-subtitle">Review and approve student subject enrollment requests</h6>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <label for="searchInput" class="form-label">Search</label>
+            <input type="text" class="form-control" id="searchInput" placeholder="Search by student name or number">
+          </div>
+          <div class="col-md-6">
+            <label for="sortBy" class="form-label">Sort By</label>
+            <select class="form-select" id="sortBy">
+              <option value="earliest_request">Earliest Request</option>
+              <option value="student_number">Student Number</option>
+              <option value="last_name">Last Name</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-striped table-hover" id="studentsTable">
+            <thead>
+              <tr>
+                <th>Student Number</th>
+                <th>Student Name</th>
+                <th>Pending Subjects</th>
+                <th>Earliest Request</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Students with pending enrollments will be loaded here -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <div id="paginationInfo"></div>
+          <nav aria-label="Students pagination">
+            <ul class="pagination pagination-sm mb-0" id="paginationControls">
+              <!-- Pagination controls will be generated here -->
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Student Enrollments Modal -->
+<div class="modal fade" id="studentModal" tabindex="-1" aria-labelledby="studentModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="studentModalLabel">Student Enrollment Requests</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div id="studentInfo" class="mb-3"></div>
+        <div class="table-responsive">
+          <table class="table table-sm" id="subjectsTable">
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="selectAll"></th>
+                <th>Subject</th>
+                <th>Schedules</th>
+                <th>Sections</th>
+                <th>Faculty</th>
+                <th>Requested</th>
+              </tr>
+            </thead>
+            <tbody id="subjectsTableBody">
+              <!-- Subject enrollments will be loaded here -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-success" id="approveSelected">Approve Selected</button>
+        <button type="button" class="btn btn-danger" id="rejectSelected">Reject Selected</button>
+        <button type="button" class="btn btn-warning" id="approveAll">Approve All</button>
+        <button type="button" class="btn btn-danger" id="rejectAll">Reject All</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    let currentPage = 1;
+    let currentStudentId = null;
+    let currentEnrollments = [];
+
+    loadPendingStudents();
+
+    // Bind filter events
+    $('#searchInput').on('input', function() {
+        currentPage = 1;
+        loadPendingStudents();
+    });
+
+    $('#sortBy').change(function() {
+        currentPage = 1;
+        loadPendingStudents();
+    });
+
+    function loadPendingStudents() {
+        const search = $('#searchInput').val();
+        const sortBy = $('#sortBy').val();
+
+        $.ajax({
+            url: '/api/student-subjects/pending',
+            method: 'GET',
+            data: {
+                page: currentPage,
+                per_page: 10,
+                search: search,
+                sort_by: sortBy
+            },
+            success: function(response) {
+                if (response.success) {
+                    displayStudents(response.students);
+                    displayPagination(response.pagination);
+                } else {
+                    console.error('Failed to load students:', response.message);
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error loading students:', error);
+            }
+        });
+    }
+
+    function displayStudents(students) {
+        const tbody = $('#studentsTable tbody');
+        tbody.empty();
+
+        if (students.length === 0) {
+            tbody.append('<tr><td colspan="5" class="text-center">No pending enrollments</td></tr>');
+            return;
+        }
+
+        students.forEach(function(student) {
+            const earliestDate = new Date(student.earliest_request).toLocaleDateString();
+
+            const row = `
+                <tr>
+                    <td>${student.student_number}</td>
+                    <td>${student.first_name} ${student.last_name}</td>
+                    <td>${student.pending_count} subject(s)</td>
+                    <td>${earliestDate}</td>
+                    <td>
+                        <button class="btn btn-sm btn-primary view-btn" data-id="${student.student_id}" data-details='${JSON.stringify(student)}'>
+                            <i class="ti ti-eye"></i> View
+                        </button>
+                    </td>
+                </tr>
+            `;
+            tbody.append(row);
+        });
+
+        // Bind event handlers
+        $('.view-btn').click(function() {
+            currentStudentId = $(this).data('id');
+            const details = $(this).data('details');
+            loadStudentEnrollments(currentStudentId, details);
+        });
+    }
+
+    function displayPagination(pagination) {
+        const { page, per_page, total_count, total_pages } = pagination;
+
+        // Update pagination info
+        const start = (page - 1) * per_page + 1;
+        const end = Math.min(page * per_page, total_count);
+        $('#paginationInfo').text(`Showing ${start}-${end} of ${total_count} students`);
+
+        // Generate pagination controls
+        const controls = $('#paginationControls');
+        controls.empty();
+
+        // Previous button
+        if (page > 1) {
+            controls.append(`<li class="page-item"><a class="page-link" href="#" data-page="${page - 1}">Previous</a></li>`);
+        } else {
+            controls.append(`<li class="page-item disabled"><span class="page-link">Previous</span></li>`);
+        }
+
+        // Page numbers
+        const startPage = Math.max(1, page - 2);
+        const endPage = Math.min(total_pages, page + 2);
+
+        if (startPage > 1) {
+            controls.append(`<li class="page-item"><a class="page-link" href="#" data-page="1">1</a></li>`);
+            if (startPage > 2) {
+                controls.append(`<li class="page-item disabled"><span class="page-link">...</span></li>`);
+            }
+        }
+
+        for (let i = startPage; i <= endPage; i++) {
+            if (i === page) {
+                controls.append(`<li class="page-item active"><span class="page-link">${i}</span></li>`);
+            } else {
+                controls.append(`<li class="page-item"><a class="page-link" href="#" data-page="${i}">${i}</a></li>`);
+            }
+        }
+
+        if (endPage < total_pages) {
+            if (endPage < total_pages - 1) {
+                controls.append(`<li class="page-item disabled"><span class="page-link">...</span></li>`);
+            }
+            controls.append(`<li class="page-item"><a class="page-link" href="#" data-page="${total_pages}">${total_pages}</a></li>`);
+        }
+
+        // Next button
+        if (page < total_pages) {
+            controls.append(`<li class="page-item"><a class="page-link" href="#" data-page="${page + 1}">Next</a></li>`);
+        } else {
+            controls.append(`<li class="page-item disabled"><span class="page-link">Next</span></li>`);
+        }
+
+        // Bind pagination click events
+        $('.page-link[data-page]').click(function(e) {
+            e.preventDefault();
+            currentPage = parseInt($(this).data('page'));
+            loadPendingStudents();
+        });
+    }
+
+    function loadStudentEnrollments(studentId, studentDetails) {
+        $.ajax({
+            url: `/api/student-subjects/pending/${studentId}`,
+            method: 'GET',
+            success: function(response) {
+                if (response.success) {
+                    showStudentModal(studentDetails, response.enrollments);
+                } else {
+                    console.error('Failed to load enrollments:', response.message);
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error loading enrollments:', error);
+            }
+        });
+    }
+
+    function showStudentModal(student, enrollments) {
+        currentEnrollments = enrollments; // Store for later use
+
+        $('#studentInfo').html(`
+            <h6>Student: ${student.first_name} ${student.last_name} (${student.student_number})</h6>
+            <p class="mb-0">Pending enrollments: ${enrollments.length}</p>
+        `);
+
+        const tbody = $('#subjectsTableBody');
+        tbody.empty();
+
+        enrollments.forEach(function(enrollment) {
+            const schedulesText = enrollment.schedules && enrollment.schedules.length > 0 ?
+                enrollment.schedules.join(', ') : 'N/A';
+            const sectionsText = enrollment.sections && enrollment.sections.length > 0 ?
+                enrollment.sections.join(', ') : 'N/A';
+            const facultyText = enrollment.faculty_names && enrollment.faculty_names.length > 0 ?
+                enrollment.faculty_names.join(', ') : 'N/A';
+            const requestedDate = enrollment.enrolled_at ? new Date(enrollment.enrolled_at).toLocaleDateString() : 'N/A';
+
+            // Use the first enrollment ID for the checkbox (since we're approving all schedules for this subject)
+            const enrollmentId = enrollment.enrollment_ids && enrollment.enrollment_ids.length > 0 ?
+                enrollment.enrollment_ids[0] : '';
+
+            const row = `
+                <tr>
+                    <td><input type="checkbox" class="subject-checkbox" value="${enrollmentId}" checked></td>
+                    <td>${enrollment.subject_code} - ${enrollment.subject_name}</td>
+                    <td>${schedulesText}</td>
+                    <td>${sectionsText}</td>
+                    <td>${facultyText}</td>
+                    <td>${requestedDate}</td>
+                </tr>
+            `;
+            tbody.append(row);
+        });
+
+        $('#studentModal').modal('show');
+
+        // Bind select all checkbox
+        $('#selectAll').change(function() {
+            $('.subject-checkbox').prop('checked', $(this).is(':checked'));
+        });
+
+        $('.subject-checkbox').change(function() {
+            const allChecked = $('.subject-checkbox:checked').length === $('.subject-checkbox').length;
+            $('#selectAll').prop('checked', allChecked);
+        });
+    }
+
+    $('#approveSelected').click(function() {
+        processSelectedEnrollments('approve');
+    });
+
+    $('#rejectSelected').click(function() {
+        processSelectedEnrollments('reject');
+    });
+
+    $('#approveAll').click(function() {
+        $('.subject-checkbox').prop('checked', true);
+        processSelectedEnrollments('approve');
+    });
+
+    $('#rejectAll').click(function() {
+        $('.subject-checkbox').prop('checked', true);
+        processSelectedEnrollments('reject');
+    });
+
+    function processSelectedEnrollments(action) {
+        const selectedCheckboxes = $('.subject-checkbox:checked');
+
+        if (selectedCheckboxes.length === 0) {
+            alert('Please select at least one subject.');
+            return;
+        }
+
+        // Collect all enrollment IDs from selected subjects
+        let allEnrollmentIds = [];
+        selectedCheckboxes.each(function() {
+            const checkbox = $(this);
+            const enrollmentId = checkbox.val();
+            // Find the corresponding enrollment data to get all IDs for this subject
+            const rowIndex = checkbox.closest('tr').index();
+            const enrollment = currentEnrollments[rowIndex];
+            if (enrollment && enrollment.enrollment_ids) {
+                allEnrollmentIds = allEnrollmentIds.concat(enrollment.enrollment_ids);
+            }
+        });
+
+        if (allEnrollmentIds.length === 0) {
+            alert('No enrollments found to process.');
+            return;
+        }
+
+        // Process each enrollment
+        let processed = 0;
+        let errors = [];
+
+        allEnrollmentIds.forEach(function(enrollmentId) {
+            const url = `/api/student-subjects/${enrollmentId}/${action}`;
+
+            $.ajax({
+                url: url,
+                method: 'POST',
+                success: function(response) {
+                    if (response.success) {
+                        processed++;
+                    } else {
+                        errors.push(response.message);
+                    }
+                    checkCompletion();
+                },
+                error: function(xhr) {
+                    errors.push(`Enrollment ${enrollmentId}: Network error`);
+                    checkCompletion();
+                }
+            });
+        });
+
+        function checkCompletion() {
+            if (processed + errors.length === allEnrollmentIds.length) {
+                $('#studentModal').modal('hide');
+                loadPendingStudents();
+
+                if (errors.length === 0) {
+                    alert(`${processed} enrollment(s) ${action}d successfully!`);
+                } else {
+                    alert(`Processed ${processed} enrollment(s). Errors: ${errors.join(', ')}`);
+                }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

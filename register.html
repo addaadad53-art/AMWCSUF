@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QSU Attendance System - Register</title>
+  <link rel="shortcut icon" type="image/png" href="{{ url_for('static', filename='assets/images/logos/favicon.png') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/styles.min.css') }}" />
+</head>
+
+<body>
+  <!--  Body Wrapper -->
+  <div class="page-wrapper" id="main-wrapper" data-layout="vertical" data-navbarbg="skin6" data-sidebartype="full"
+    data-sidebar-position="fixed" data-header-position="fixed">
+    <div
+      class="position-relative overflow-hidden text-bg-light min-vh-100 d-flex align-items-center justify-content-center">
+      <div class="d-flex align-items-center justify-content-center w-100">
+        <div class="row justify-content-center w-100">
+          <div class="col-md-8 col-lg-6 col-xxl-4">
+            <div class="card mb-0">
+              <div class="card-body">
+                <a href="/" class="text-nowrap logo-img text-center d-block py-3 w-100">
+                  <img src="{{ url_for('static', filename='assets/images/logos/logo.png') }}" alt="">
+                </a>
+                <h3 class="text-center mb-4">Student Registration</h3>
+                <div id="alert-container"></div>
+                <form id="registerForm">
+                  <div class="row">
+                    <div class="col-md-6 mb-3">
+                      <label for="first_name" class="form-label">First Name *</label>
+                      <input type="text" class="form-control" id="first_name" name="first_name" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                      <label for="last_name" class="form-label">Last Name *</label>
+                      <input type="text" class="form-control" id="last_name" name="last_name" required>
+                    </div>
+                  </div>
+                  <div class="mb-3">
+                    <label for="middle_name" class="form-label">Middle Name</label>
+                    <input type="text" class="form-control" id="middle_name" name="middle_name">
+                  </div>
+                  <div class="mb-3">
+                    <label for="email" class="form-label">Email Address *</label>
+                    <input type="email" class="form-control" id="email" name="email" autocomplete="email" required>
+                  </div>
+                  <div class="mb-3">
+                    <label for="phone" class="form-label">Phone</label>
+                    <input type="tel" class="form-control" id="phone" name="phone">
+                  </div>
+                  <div class="mb-3">
+                    <label for="student_number" class="form-label">Student Number *</label>
+                    <input type="text" class="form-control" id="student_number" name="student_number" required>
+                  </div>
+                  <div class="row">
+                    <div class="col-md-6 mb-3">
+                      <label for="course_id" class="form-label">Course *</label>
+                      <select class="form-control" id="course_id" name="course_id" required>
+                        <option value="">Select Course</option>
+                      </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                      <label for="year_level" class="form-label">Year Level *</label>
+                      <select class="form-control" id="year_level" name="year_level" required>
+                        <option value="">Select Year</option>
+                        <option value="1">1st Year</option>
+                        <option value="2">2nd Year</option>
+                        <option value="3">3rd Year</option>
+                        <option value="4">4th Year</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="row">
+                    <div class="col-md-6 mb-3">
+                      <label for="password" class="form-label">Password *</label>
+                      <div class="input-group">
+                        <input type="password" class="form-control" id="password" name="password" autocomplete="new-password" required>
+                        <button class="btn btn-outline-secondary d-flex align-items-center justify-content-center" type="button" id="togglePassword" style="width: 40px;">
+                          <iconify-icon icon="mdi:eye-off" id="passwordIcon" width="20" height="20"></iconify-icon>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                      <label for="confirm_password" class="form-label">Confirm Password *</label>
+                      <div class="input-group">
+                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" autocomplete="new-password" required>
+                        <button class="btn btn-outline-secondary d-flex align-items-center justify-content-center" type="button" id="toggleConfirmPassword" style="width: 40px;">
+                          <iconify-icon icon="mdi:eye-off" id="confirmPasswordIcon" width="20" height="20"></iconify-icon>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <button type="submit" class="btn btn-primary w-100 py-8 fs-4 mb-4 rounded-2">
+                    <span id="registerText">Register</span>
+                  </button>
+                </form>
+                <div class="text-center">
+                  <p class="mb-0">Already have an account? <a href="{{ url_for('login_page') }}" class="text-primary">Sign In</a></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success Modal -->
+  <div class="modal fade" id="successModal" tabindex="-1" aria-labelledby="successModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title" id="successModalLabel">Registration Successful</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p id="successMessage"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-success" data-bs-dismiss="modal">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="{{ url_for('static', filename='assets/libs/jquery/dist/jquery.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='assets/libs/bootstrap/dist/js/bootstrap.bundle.min.js') }}"></script>
+  <script src="https://cdn.jsdelivr.net/npm/iconify-icon@1.0.8/dist/iconify-icon.min.js"></script>
+
+  <script>
+    // Load courses on page load
+    document.addEventListener('DOMContentLoaded', function() {
+      loadCourses();
+    });
+
+    function loadCourses() {
+      fetch('/api/courses')
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            const courseSelect = document.getElementById('course_id');
+            data.courses.forEach(course => {
+              const option = document.createElement('option');
+              option.value = course.id;
+              option.textContent = course.course_name;
+              courseSelect.appendChild(option);
+            });
+          }
+        })
+        .catch(error => console.error('Error loading courses:', error));
+    }
+
+    document.getElementById('registerForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const formData = new FormData(this);
+      const data = Object.fromEntries(formData);
+
+      // Validate passwords match
+      if (data.password !== data.confirm_password) {
+        showAlert('danger', 'Passwords do not match');
+        return;
+      }
+
+      const registerBtn = document.querySelector('button[type="submit"]');
+      const registerText = document.getElementById('registerText');
+
+      // Disable button and show loading
+      registerBtn.disabled = true;
+      registerText.textContent = 'Registering...';
+
+      // Clear previous alerts
+      document.getElementById('alert-container').innerHTML = '';
+
+      fetch('/api/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          document.getElementById('successMessage').textContent = data.message + ' You will be redirected to login page.';
+          const successModal = new bootstrap.Modal(document.getElementById('successModal'));
+          successModal.show();
+          setTimeout(() => {
+            window.location.href = '/signin';
+          }, 3000);
+        } else {
+          showAlert('danger', data.message);
+        }
+      })
+      .catch(error => {
+        showAlert('danger', 'An error occurred. Please try again.');
+        console.error('Error:', error);
+      })
+      .finally(() => {
+        // Re-enable button
+        registerBtn.disabled = false;
+        registerText.textContent = 'Register';
+      });
+    });
+
+    function showAlert(type, message) {
+      const alertContainer = document.getElementById('alert-container');
+      alertContainer.innerHTML = `
+        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+          ${message}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      `;
+    }
+
+    // Toggle password visibility
+    document.getElementById('togglePassword').addEventListener('click', function() {
+      const passwordInput = document.getElementById('password');
+      const icon = document.getElementById('passwordIcon');
+      if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        icon.setAttribute('icon', 'mdi:eye');
+      } else {
+        passwordInput.type = 'password';
+        icon.setAttribute('icon', 'mdi:eye-off');
+      }
+    });
+
+    document.getElementById('toggleConfirmPassword').addEventListener('click', function() {
+      const confirmPasswordInput = document.getElementById('confirm_password');
+      const icon = document.getElementById('confirmPasswordIcon');
+      if (confirmPasswordInput.type === 'password') {
+        confirmPasswordInput.type = 'text';
+        icon.setAttribute('icon', 'mdi:eye');
+      } else {
+        confirmPasswordInput.type = 'password';
+        icon.setAttribute('icon', 'mdi:eye-off');
+      }
+    });
+  </script>
+</body>
+
+</html>

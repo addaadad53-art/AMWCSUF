@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Student Attendance - QSU Attendance System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center;
+            filter: blur(5px);
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .main-layout {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        /* Control Panel - 20% width */
+        .control-panel {
+            width: 20%;
+            min-width: 280px;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s;
+        }
+
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 0;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.3);
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideIn 0.3s;
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 25px;
+            border-radius: 15px 15px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            color: white;
+            border: none;
+            padding: 0;
+            font-size: 1.5em;
+        }
+
+        .modal-close {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            font-size: 24px;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.3s;
+            padding: 0;
+            margin: 0;
+        }
+
+        .modal-close:hover {
+            background: rgba(255,255,255,0.3);
+            transform: none;
+        }
+
+        .modal-body {
+            padding: 25px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        /* Attendance Section - 60% width */
+        .attendance-section {
+            width: 60%;
+            flex-grow: 1;
+            height:100vh;
+        }
+
+        /* Recognition Section - 20% width */
+        .recognition-section {
+            width: 20%;
+            min-width: 280px;
+            height:100%;
+        }
+
+        /* Student Details Section */
+        .student-details-section {
+            width: 25%;
+            min-width: 300px;
+        }
+
+        .student-profile-card {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .student-profile-image {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid #667eea;
+            margin-bottom: 15px;
+            background: #f5f5f5;
+        }
+
+        .student-profile-placeholder {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 48px;
+            color: white;
+        }
+
+        .student-name-display {
+            font-size: 1.4em;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .student-code-display {
+            font-size: 0.9em;
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .student-info-list {
+            text-align: left;
+            margin-top: 20px;
+        }
+
+        .student-info-item {
+            display: flex;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .student-info-item:last-child {
+            border-bottom: none;
+        }
+
+        .student-info-label {
+            width: 40%;
+            font-weight: 600;
+            color: #666;
+            font-size: 13px;
+        }
+
+        .student-info-value {
+            width: 60%;
+            color: #333;
+            font-size: 13px;
+        }
+
+        .student-status-badge {
+            display: inline-block;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .student-status-badge.checked-in {
+            background: #4caf50;
+            color: white;
+        }
+
+        .student-status-badge.checked-out {
+            background: #2196F3;
+            color: white;
+        }
+
+        .student-status-badge.not-checked {
+            background: #9e9e9e;
+            color: white;
+        }
+
+        .no-student-selected {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .no-student-selected .icon {
+            font-size: 60px;
+            margin-bottom: 15px;
+        }
+
+        /* Fingerprint Display Section */
+        .fingerprint-display-section {
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+
+        .fingerprint-display-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 8px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 10px;
+
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 8px;
+        }
+
+        .status-indicator {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #ccc;
+        }
+
+        .status-indicator.connected {
+            background: #4caf50;
+            box-shadow: 0 0 10px #4caf50;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-primary { background: #667eea; color: white; }
+        .btn-success { background: #4caf50; color: white; }
+        .btn-danger { background: #f44336; color: white; }
+        .btn-warning { background: #ff9800; color: white; }
+        .btn-info { background: #2196F3; color: white; }
+
+        select, input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border 0.3s;
+        }
+
+        select:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .message {
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+            display: none;
+            font-size: 13px;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .message.warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .message.show {
+            display: block;
+        }
+
+        .progress {
+            margin: 15px 0;
+        }
+
+        .progress-text {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #667eea;
+            font-size: 13px;
+        }
+
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+            display: none;
+        }
+
+        .loader.show {
+            display: block;
+        }
+
+        .fingerprint-display {
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .fingerprint-display img {
+            max-width: 100%;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            background: #f5f5f5;
+            padding: 10px;
+        }
+
+        .fingerprint-label {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+
+        .attendance-list {
+            max-height: 80vh;
+            overflow-y: auto;
+
+        }
+
+        .attendance-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .attendance-table thead {
+            background: #667eea;
+            color: white;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .attendance-table th {
+            padding: 12px 10px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #5568d3;
+        }
+
+        .attendance-table td {
+            padding: 12px 10px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .attendance-table tbody tr {
+            transition: background 0.2s;
+        }
+
+        .attendance-table tbody tr:hover {
+            background: #f5f5f5;
+        }
+
+        .attendance-table tbody tr.completed {
+            background: #e8f5e9;
+        }
+
+        .attendance-table tbody tr.in-progress {
+            background: #fff3e0;
+        }
+
+        .student-code {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .student-name {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .time-cell {
+            color: #666;
+            white-space: nowrap;
+        }
+
+        .hours-cell {
+            color: #2196F3;
+            font-weight: 600;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .status-badge.completed {
+            background: #4caf50;
+            color: white;
+        }
+
+        .status-badge.in-progress {
+            background: #ff9800;
+            color: white;
+        }
+
+        .no-data {
+            text-align: center;
+            color: #999;
+            padding: 40px 20px;
+            font-style: italic;
+        }
+
+        /* Highlight animation for table rows */
+        @keyframes highlightRow {
+            0% {
+                background-color: #fff3cd;
+                transform: scale(1.02);
+                box-shadow: 0 4px 15px rgba(255, 193, 7, 0.4);
+            }
+            50% {
+                background-color: #fff3cd;
+                transform: scale(1.02);
+                box-shadow: 0 4px 15px rgba(255, 193, 7, 0.6);
+            }
+            100% {
+                background-color: transparent;
+                transform: scale(1);
+                box-shadow: none;
+            }
+        }
+
+        .student-row-highlight {
+            animation: highlightRow 2s ease-in-out;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196F3;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+
+        #deviceList {
+            margin-top: 15px;
+        }
+
+        #devicesContainer {
+            font-size: 13px;
+        }
+
+        #devicesContainer > div {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: #f5f5f5;
+            margin: 8px 0;
+            border-radius: 8px;
+        }
+
+        #devicesContainer button {
+            width: auto;
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        #attendanceInfo {
+            margin-top: 15px;
+            padding: 12px;
+            background: #e8f5e9;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+        .attendance-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .attendance-header h2 {
+            margin: 0;
+            border: none;
+            padding: 0;
+        }
+
+        .attendance-count {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        /* Responsive design */
+        @media (max-width: 1400px) {
+            .main-layout {
+                flex-wrap: wrap;
+            }
+
+            .control-panel {
+                width: 30%;
+            }
+
+            .attendance-section {
+                width: 65%;
+            }
+
+            .recognition-section {
+                width: 65%;
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .main-layout {
+                flex-direction: column;
+            }
+
+            .control-panel,
+            .attendance-section,
+            .recognition-section {
+                width: 100%;
+            }
+        }
+
+        /* Hide specific buttons */
+        #btnOpenRegisterModal,
+        #btnRefreshStudents {
+            display: none;
+        }
+
+        /* Floating gear button */
+        .floating-gear {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            transition: all 0.3s;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .floating-gear:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 25px rgba(0,0,0,0.4);
+        }
+
+        /* No Internet Modal */
+        #noInternetModal {
+            background-color: rgba(0,0,0,0.9);
+        }
+
+        .no-internet-modal {
+            max-width: 400px;
+            text-align: center;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.5);
+        }
+
+        /* Device Control Modal specific styles */
+        #deviceControlModal .modal-content {
+            max-width: 600px;
+        }
+
+        #deviceControlModal .modal-body {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        /* Hide original control panel */
+        .control-panel {
+            display: none;
+        }
+
+        /* Adjust main layout */
+        .main-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .top-row {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+        }
+
+        .attendance-section {
+            width: 70%;
+            flex-grow: 1;
+        }
+
+        .student-details-section {
+            width: 28%;
+            min-width: 300px;
+        }
+
+        .recognition-section {
+            width: 70%;
+            max-width: none;
+            align-self: flex-start;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 1400px) {
+            .top-row {
+                flex-direction: column;
+            }
+
+            .attendance-section {
+                width: 100%;
+            }
+
+            .student-details-section {
+                width: 100%;
+            }
+
+            .recognition-section {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .floating-gear {
+                bottom: 15px;
+                left: 15px;
+                width: 50px;
+                height: 50px;
+                font-size: 20px;
+            }
+
+            .fingerprint-display-section {
+                margin-top: 15px;
+                padding-top: 15px;
+            }
+
+            .fingerprint-display-section h3 {
+                font-size: 1em;
+                margin-bottom: 12px;
+            }
+        }
+
+        .ll1{
+            height:60%;
+        }
+
+        /* Ping Indicator */
+        .ping-indicator {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            z-index: 1001;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .ping-indicator.green { color: #4caf50; }
+        .ping-indicator.yellow { color: #ff9800; }
+        .ping-indicator.red { color: #f44336; }
+
+        /* Fullscreen Label */
+        .fullscreen-label {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            z-index: 1001;
+        }
+
+        /* Date and Time Styles */
+        .header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 0 20px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+        }
+
+        .header-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .current-date {
+            font-size: 1.2em;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #fff;
+        }
+
+        .current-time {
+            font-size: 4em;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 2px;
+        }
+
+        /* Responsive adjustments for date/time */
+        @media (max-width: 768px) {
+            .header-container {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .header-left {
+                flex: none;
+            }
+
+            .header-right {
+                align-items: center;
+            }
+
+            .current-date {
+                font-size: 1em;
+            }
+
+            .current-time {
+                font-size: 2.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="pingIndicator" class="ping-indicator">
+        <i class="fas fa-wifi"></i> <span id="pingValue">Checking...</span>
+    </div>
+    <div class="container">
+        <div class="header-container">
+            <div class="header-left">
+                <img src="{{ url_for('static', filename='logo.png') }}" alt="QSU Logo" style="height: 60px; margin-right: 20px;">
+                <h1 style="color: white; text-align: center; margin: 0; font-size: 2.5em; text-shadow: 2px 2px 4px rgba(0,0,0,0.2);">QSU LIVE STUDENT ATTENDANCE</h1>
+            </div>
+            <div class="header-right">
+                <div class="current-date" id="currentDate">Loading date...</div>
+                <div class="current-time" id="currentTime">Loading time...</div>
+            </div>
+        </div>
+<div class="main-layout">
+    <div class="top-row">
+        <!-- LEFT: Attendance Table -->
+        <div class="attendance-section">
+            <div class="card ll1">
+                <div id="scheduleInfo" style="margin-bottom: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; border-left: 4px solid #667eea;">
+                    <h3 style="margin: 0 0 10px 0; color: #667eea;">Subject Schedule</h3>
+                    <div id="scheduleDetails" style="color: #666;">
+                        Loading schedule information...
+                    </div>
+                </div>
+                <div class="attendance-header">
+                    <h2>Today's Attendance</h2>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <span class="attendance-count" id="attendanceCount">0</span>
+                        <button class="btn-info" id="btnRefreshAttendance" style="width: auto; padding: 8px 16px; margin: 0;">Refresh</button>
+                    </div>
+                </div>
+                <div class="attendance-list" id="attendanceList">
+                    <table class="attendance-table">
+                        <thead>
+                            <tr>
+                                <th>Student No.</th>
+                                <th>Full Name</th>
+                                <th>Time In</th>
+                                <th>Time Out</th>
+                                <th>Total Hrs</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendanceTableBody">
+                            <tr>
+                                <td colspan="5" class="no-data">No attendance records for today</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        <div class="card ll2">
+            <h2><i class="fas fa-fingerprint"></i> Fingerprint Scanner</h2>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-success" id="btnTimeIn" disabled style="width: 50%; flex: 1;">Time In</button>
+                <button class="btn-info" id="btnTimeOut" disabled style="width: 50%; flex: 1;">Time Out</button>
+            </div>
+            <div class="loader" id="recognizeLoader"></div>
+            <div id="attendanceInfo" style="display: none; margin-top: 15px;">
+                <div style="font-weight: 600; color: #2e7d32; margin-bottom: 8px;">Attendance Recorded</div>
+                <div id="attendanceDetails"></div>
+            </div>
+        </div>
+
+        </div>
+
+        <!-- RIGHT: Student Details & Fingerprint -->
+        <div class="student-details-section">
+            <div class="card">
+                <h2><i class="fas fa-user"></i> Student Details</h2>
+                <div id="studentDetailsContent">
+                   <div class="no-student-selected">
+                       <div class="icon"><i class="fas fa-hand-point-up"></i></div>
+                       <p>Scan fingerprint to Time-in/Time-out</p>
+                   </div>
+               </div>
+
+                <!-- Fingerprint Display Section -->
+                <div class="fingerprint-display-section" style="margin-top: 20px;">
+                    <h3><i class="fas fa-search"></i> Last Scan</h3>
+                    <div class="fingerprint-display" id="recognizeFingerprintDisplay"></div>
+                    <div class="message" id="recognizeMessage"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOTTOM: Recognize Fingerprint Controls -->
+
+</div>
+
+
+        <!-- Fullscreen Label -->
+        <div id="fullscreenLabel" class="fullscreen-label">
+            Press F11 to enter full screen
+        </div>
+
+        <!-- Floating Gear Button -->
+        <button class="floating-gear" id="btnOpenDeviceControl" title="Device Control"><i class="fas fa-cog"></i></button>
+
+        <!-- Device Control Modal -->
+        <div class="modal" id="deviceControlModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2><i class="fas fa-wrench"></i> Device Control</h2>
+                    <button class="modal-close" id="btnCloseDeviceControl">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="status">
+                        <div class="status-indicator" id="statusIndicator"></div>
+                        <span id="statusText">Disconnected</span>
+                    </div>
+                    <button class="btn-info" id="btnTestAPI">Test API Connection</button>
+                    <button class="btn-primary" id="btnListDevices">List Devices</button>
+                    <div id="deviceList" style="display: none;">
+                        <h3>Available Devices</h3>
+                        <div id="devicesContainer"></div>
+                    </div>
+                    <button class="btn-danger" id="btnDeviceOff" disabled>Disconnect</button>
+                   <button class="btn-success" id="btnOpenRegisterModalFromDevice" style="display: none;">Register Fingerprint</button>
+                    <div class="message" id="deviceMessage"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- No Internet Modal -->
+        <div class="modal" id="noInternetModal">
+            <div class="modal-content no-internet-modal">
+                <div class="modal-body">
+                    <div style="text-align: center; color: #f44336;">
+                        <i class="fas fa-wifi" style="font-size: 60px; margin-bottom: 20px;"></i>
+                        <h2>NO INTERNET!</h2>
+                        <p>Please check your connection and try again.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Register Fingerprint Modal -->
+        <div class="modal" id="registerModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2><i class="fas fa-edit"></i> Register Fingerprint</h2>
+                    <button class="modal-close" id="btnCloseModal">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="info-box">
+                        Select student to register fingerprint
+                    </div>
+                    <input type="text" id="studentDisplay" readonly placeholder="Student will be auto-selected">
+                    <input type="hidden" id="studentId">
+                    <button class="btn-success" id="btnRefreshStudents">Refresh List</button>
+                    <button class="btn-primary" id="btnStartRegister" disabled>Start Registration</button>
+                    <div class="progress" id="registerProgress" style="display: none;">
+                        <div class="progress-text">Scan finger 3 times</div>
+                        <div class="progress-text" id="scanCount">0/3 scans completed</div>
+                    </div>
+                    <div class="loader" id="registerLoader"></div>
+                    <div class="message" id="registerMessage"></div>
+                    <div class="fingerprint-display" id="registerFingerprintDisplay"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let deviceConnected = false;
+        let registrationInProgress = false;
+        let scanCount = 0;
+        let currentStudentId = null;
+        let studentsLoaded = false;
+        let highlightStudentId = null; // Store student ID to highlight
+        let scheduleId = '{{ schedule_id }}'; // Get schedule_id from template
+
+        // Test API connection
+        document.getElementById('btnTestAPI').addEventListener('click', () => {
+            const btn = document.getElementById('btnTestAPI');
+            btn.disabled = true;
+            btn.textContent = 'Testing...';
+
+            fetch('/api/test')
+                .then(res => res.json())
+                .then(data => {
+                    showMessage('deviceMessage',
+                        data.status === 'success' ? '✓ API Connection Successful' : '✗ API Connection Failed',
+                        data.status === 'success');
+                    btn.disabled = false;
+                    btn.textContent = 'Test API';
+                })
+                .catch(error => {
+                    showMessage('deviceMessage', '✗ API Connection Failed: ' + error.message, false);
+                    btn.disabled = false;
+                    btn.textContent = 'Test API';
+                });
+        });
+
+        // Update device status
+        function updateDeviceStatus() {
+            fetch('/api/fingerprint/device/status')
+                .then(res => res.json())
+                .then(data => {
+                    deviceConnected = data.connected;
+                    const indicator = document.getElementById('statusIndicator');
+                    const statusText = document.getElementById('statusText');
+                    const btnList = document.getElementById('btnListDevices');
+                    const btnOff = document.getElementById('btnDeviceOff');
+                    const btnRegister = document.getElementById('btnStartRegister');
+                    const btnTimeIn = document.getElementById('btnTimeIn');
+                    const btnTimeOut = document.getElementById('btnTimeOut');
+
+                    if (deviceConnected) {
+                        indicator.classList.add('connected');
+                        statusText.textContent = 'Connected';
+                        btnList.disabled = true;
+                        btnOff.disabled = false;
+                        btnRegister.disabled = false;
+                        btnTimeIn.disabled = false;
+                        btnTimeOut.disabled = false;
+                    } else {
+                        indicator.classList.remove('connected');
+                        statusText.textContent = 'Disconnected';
+                        btnList.disabled = false;
+                        btnOff.disabled = true;
+                        btnRegister.disabled = true;
+                        btnTimeIn.disabled = true;
+                        btnTimeOut.disabled = true;
+                    }
+                });
+        }
+
+        // Show message
+        function showMessage(elementId, message, isSuccess, autoHide = true) {
+            const msgEl = document.getElementById(elementId);
+            msgEl.textContent = message;
+            msgEl.className = 'message show ' + (isSuccess ? 'success' : 'error');
+            if (autoHide) {
+                setTimeout(() => msgEl.classList.remove('show'), 5000);
+            }
+        }
+
+        // Display fingerprint image
+        function displayFingerprint(containerId, imageBase64, label = 'Captured Fingerprint') {
+            const container = document.getElementById(containerId);
+            if (imageBase64) {
+                container.innerHTML = `
+                    <div class="fingerprint-label">${label}</div>
+                    <img src="${imageBase64}" alt="Fingerprint">
+                `;
+            } else {
+                container.innerHTML = '';
+            }
+        }
+
+        // Load students
+        function loadStudents() {
+            if (studentsLoaded) {
+                return Promise.resolve({ success: true, students: [] }); // Already loaded, return empty but success
+            }
+            return fetch('/api/students?limit=1000')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success && data.students) {
+                       // showMessage('registerMessage', `Loaded ${data.students.length} students`, true);
+                        studentsLoaded = true;
+                    }
+                    return data; // Return data for chaining
+                })
+                .catch(error => {
+                    showMessage('registerMessage', 'Failed to load students: ' + error.message, false);
+                    throw error;
+                });
+        }
+
+        // Refresh students button
+        document.getElementById('btnRefreshStudents').addEventListener('click', loadStudents);
+
+        // List available devices
+        document.getElementById('btnListDevices').addEventListener('click', () => {
+            const btn = document.getElementById('btnListDevices');
+            btn.disabled = true;
+            btn.textContent = 'Scanning...';
+
+            fetch('/api/fingerprint/device/list')
+                .then(res => res.json())
+                .then(data => {
+                    btn.disabled = false;
+                    btn.textContent = 'List Devices';
+                    if (data.success) {
+                        displayDevices(data.devices);
+                    } else {
+                        showMessage('deviceMessage', data.message, false);
+                    }
+                })
+                .catch(error => {
+                    showMessage('deviceMessage', 'Failed to list devices: ' + error.message, false);
+                    btn.disabled = false;
+                    btn.textContent = 'List Devices';
+                });
+        });
+
+        // Display devices list
+        function displayDevices(devices) {
+            const container = document.getElementById('devicesContainer');
+            if (devices.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #999; padding: 15px; font-size: 12px;">No devices found. Please connect a fingerprint scanner.</p>';
+            } else {
+                container.innerHTML = devices.map(device => `
+                    <div>
+                        <div>
+                            <div style="font-weight: 600; color: #333; font-size: 13px;">${device.name}</div>
+                            <div style="font-size: 11px; color: #666;">ID: ${device.id}</div>
+                        </div>
+                        <button class="btn-success" onclick="connectDevice(${device.id}, this)">Connect</button>
+                    </div>
+                `).join('');
+            }
+            document.getElementById('deviceList').style.display = 'block';
+        }
+
+        // Connect to specific device
+        function connectDevice(deviceId, buttonElement) {
+            buttonElement.disabled = true;
+            buttonElement.textContent = 'Connecting...';
+
+            showMessage('deviceMessage', 'Initializing device and loading fingerprints from database...', true, false);
+
+            fetch('/api/fingerprint/device/connect', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ device_id: deviceId })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    showMessage('deviceMessage', data.message, data.success);
+                    updateDeviceStatus();
+                    if (data.success) {
+                        loadStudents();
+                        loadRecentAttendance();
+                        document.getElementById('deviceList').style.display = 'none';
+                        // Close device control modal after successful connection
+                        document.getElementById('btnCloseDeviceControl').click();
+                    } else {
+                        buttonElement.disabled = false;
+                        buttonElement.textContent = 'Connect';
+                    }
+                })
+                .catch(error => {
+                    showMessage('deviceMessage', 'Connection failed: ' + error.message, false);
+                    buttonElement.disabled = false;
+                    buttonElement.textContent = 'Connect';
+                });
+        }
+
+        // Turn device OFF
+        document.getElementById('btnDeviceOff').addEventListener('click', () => {
+            const btn = document.getElementById('btnDeviceOff');
+            btn.disabled = true;
+            btn.textContent = 'Disconnecting...';
+
+            fetch('/api/fingerprint/device/disconnect', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    showMessage('deviceMessage', data.message, data.success);
+                    updateDeviceStatus();
+                    btn.textContent = 'Disconnect';
+                })
+                .catch(error => {
+                    showMessage('deviceMessage', 'Disconnection failed: ' + error.message, false);
+                    btn.textContent = 'Disconnect';
+                    updateDeviceStatus();
+                });
+        });
+
+        // Start registration
+        document.getElementById('btnStartRegister').addEventListener('click', () => {
+            const studentId = document.getElementById('studentId').value;
+            if (!studentId) {
+                showMessage('registerMessage', 'No student selected', false);
+                return;
+            }
+
+            currentStudentId = studentId;
+            fetch('/api/fingerprint/register/start', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ student_id: studentId })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        registrationInProgress = true;
+                        scanCount = 0;
+                        document.getElementById('registerProgress').style.display = 'block';
+                        document.getElementById('scanCount').textContent = '0/3 scans completed';
+                        document.getElementById('registerFingerprintDisplay').innerHTML = '';
+                        collectFingerprint();
+                    }
+                });
+        });
+
+        // Collect fingerprint for registration
+        function collectFingerprint() {
+            if (scanCount >= 3) {
+                completeRegistration();
+                return;
+            }
+
+            showMessage('registerMessage', `Place finger on scanner (${scanCount + 1}/3)`, true, true);
+            document.getElementById('registerLoader').classList.add('show');
+
+            fetch('/api/fingerprint/register/add-template', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('registerLoader').classList.remove('show');
+                    if (data.success) {
+                        scanCount = data.count;
+                        document.getElementById('scanCount').textContent = `${scanCount}/3 scans completed`;
+                        showMessage('registerMessage', data.message, true, true);
+
+                        if (data.image) {
+                            displayFingerprint('registerFingerprintDisplay', data.image, `Scan ${scanCount}/3`);
+                        }
+
+                        if (scanCount < 3) {
+                            setTimeout(() => collectFingerprint(), 1500);
+                        } else {
+                            completeRegistration();
+                        }
+                    } else {
+                        showMessage('registerMessage', data.message, false, true);
+                        registrationInProgress = false;
+                        document.getElementById('registerProgress').style.display = 'none';
+                    }
+                });
+        }
+
+        // Complete registration
+        function completeRegistration() {
+            fetch('/api/fingerprint/register/complete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            })
+                .then(res => res.json())
+                .then(data => {
+                    showMessage('registerMessage', data.message, data.success, false);
+                    registrationInProgress = false;
+                    document.getElementById('registerProgress').style.display = 'none';
+                    if (data.success) {
+                        loadStudents();
+                        setTimeout(() => {
+                            document.getElementById('registerFingerprintDisplay').innerHTML = '';
+                        }, 5000);
+                        // Auto-hide modal after successful registration
+                        setTimeout(() => {
+                            document.getElementById('btnCloseModal').click();
+                        }, 1000);
+                    }
+                });
+        }
+
+        // Time In function
+        document.getElementById('btnTimeIn').addEventListener('click', () => {
+            performAttendanceAction('checkin');
+        });
+
+        // Time Out function
+        document.getElementById('btnTimeOut').addEventListener('click', () => {
+            performAttendanceAction('checkout');
+        });
+
+        // Generic attendance action function
+        function performAttendanceAction(actionType) {
+            const buttonText = actionType === 'checkin' ? 'Time In' : 'Time Out';
+            const originalContent = `
+                <div class="no-student-selected">
+                    <div class="icon"><i class="fas fa-hand-point-up"></i></div>
+                    <p>Scan fingerprint to Time-in/Time-out</p>
+                </div>
+            `;
+            showMessage('recognizeMessage', `Place finger on scanner for ${buttonText}...`, true, true);
+            document.getElementById('recognizeLoader').classList.add('show');
+            document.getElementById('btnTimeIn').disabled = true;
+            document.getElementById('btnTimeOut').disabled = true;
+            document.getElementById('recognizeFingerprintDisplay').innerHTML = '';
+            document.getElementById('attendanceInfo').style.display = 'none';
+
+            fetch('/api/attendance/recognize', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action_type: actionType,
+                    schedule_id: scheduleId
+                })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('recognizeLoader').classList.remove('show');
+                    document.getElementById('btnTimeIn').disabled = false;
+                    document.getElementById('btnTimeOut').disabled = false;
+
+                    if (data.success && data.recognized) {
+                        const attendance = data.attendance || {};
+                        let attendanceMsg = '';
+
+                        if (data.action === 'checkin') {
+                            attendanceMsg = `Check-in at ${data.time}`;
+                        } else if (data.action === 'checkout') {
+                            attendanceMsg = `Check-out at ${data.time}`;
+                        }
+
+                        showMessage('recognizeMessage',
+                            `✓ Welcome, ${data.student_name}! (Score: ${data.score})`, true, false);
+
+                        document.getElementById('attendanceInfo').style.display = 'block';
+                        document.getElementById('attendanceDetails').innerHTML = attendanceMsg;
+
+                        if (data.image) {
+                            displayFingerprint('recognizeFingerprintDisplay', data.image, `${data.student_name}'s Fingerprint`);
+                        }
+
+                        // Update student details panel
+                        updateStudentDetails(data.student_id, data);
+
+                        // Set student ID to highlight and refresh attendance
+                        highlightStudentId = data.student_id;
+                        loadRecentAttendance();
+
+                        // Reset to original after 5 seconds
+                        setTimeout(() => {
+                            const container = document.getElementById('studentDetailsContent');
+                            container.innerHTML = `
+                                <div class="no-student-selected">
+                                    <div class="icon"><i class="fas fa-hand-point-up"></i></div>
+                                    <p>Scan fingerprint to Time-in/Time-out</p>
+                                </div>
+                            `;
+                            document.getElementById('recognizeFingerprintDisplay').innerHTML = '';
+                            document.getElementById('attendanceInfo').style.display = 'none';
+                        }, 5000);
+                    } else if (data.success && !data.recognized) {
+                        showMessage('recognizeMessage', '✗ ' + data.message, false, false);
+
+                        if (data.image) {
+                            displayFingerprint('recognizeFingerprintDisplay', data.image, 'Unknown Fingerprint');
+                        }
+
+                        // Hide student details and show unknown fingerprint message
+                        showUnknownFingerprintMessage();
+
+                        // Reset after 5 seconds
+                        setTimeout(() => {
+                            const container = document.getElementById('studentDetailsContent');
+                            container.innerHTML = `
+                                <div class="no-student-selected">
+                                    <div class="icon"><i class="fas fa-hand-point-up"></i></div>
+                                    <p>Scan fingerprint to Time-in/Time-out</p>
+                                </div>
+                            `;
+                            document.getElementById('recognizeFingerprintDisplay').innerHTML = '';
+                        }, 5000);
+                    } else {
+                        // Handle attendance-specific errors
+                        if (data.message === 'Already checked in today') {
+                            const container = document.getElementById('studentDetailsContent');
+                            container.innerHTML = `
+                               <div class="no-student-selected">
+                                   <div class="icon"><i class="fas fa-exclamation-triangle"></i></div>
+                                   <p>Already time in!</p>
+                               </div>
+                           `;
+                           if (data.image) {
+                               displayFingerprint('recognizeFingerprintDisplay', data.image, 'Already Checked In');
+                           }
+                           setTimeout(() => {
+                               container.innerHTML = originalContent;
+                               document.getElementById('recognizeFingerprintDisplay').innerHTML = '';
+                           }, 5000);
+                        } else if (data.message === 'Already checked out today') {
+                            const container = document.getElementById('studentDetailsContent');
+                            container.innerHTML = `
+                               <div class="no-student-selected">
+                                   <div class="icon"><i class="fas fa-exclamation-triangle"></i></div>
+                                   <p>Already time out!</p>
+                               </div>
+                           `;
+                           if (data.image) {
+                               displayFingerprint('recognizeFingerprintDisplay', data.image, 'Already Checked Out');
+                           }
+                           setTimeout(() => {
+                               container.innerHTML = originalContent;
+                               document.getElementById('recognizeFingerprintDisplay').innerHTML = '';
+                           }, 5000);
+                        } else if (data.message === 'Not checked in yet') {
+                            // Hide student details and display message in fingerprint label
+                            const container = document.getElementById('studentDetailsContent');
+                            container.innerHTML = '';
+                            showMessage('recognizeMessage', '✗ Make a Time-In first!', false, false);
+                            if (data.image) {
+                                displayFingerprint('recognizeFingerprintDisplay', data.image, 'Please make a Time-in first');
+                            }
+                            setTimeout(() => {
+                                document.getElementById('recognizeFingerprintDisplay').innerHTML = '';
+                            }, 5000);
+                        } else {
+                            showMessage('recognizeMessage', data.message, false, true);
+                        }
+                    }
+                });
+        }
+
+        // Show message for already processed attendance
+        function showAlreadyProcessedMessage(message) {
+            const container = document.getElementById('studentDetailsContent');
+            container.innerHTML = `
+                <div class="no-student-selected">
+                    <div class="icon"><i class="fas fa-exclamation-triangle"></i></div>
+                    <p>${message}</p>
+                </div>
+            `;
+            showMessage('recognizeMessage', '✗ ' + message, false, false);
+        }
+
+        // Load schedule information
+        function loadScheduleInfo() {
+            if (!scheduleId) {
+                document.getElementById('scheduleDetails').textContent = 'No schedule selected';
+                return;
+            }
+
+            fetch('/api/schedules/' + scheduleId)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success && data.schedule) {
+                        const schedule = data.schedule;
+                        const timeRange = `${schedule.start_time} - ${schedule.end_time}`;
+                        const details = `
+                            <strong>${schedule.subject_code} - ${schedule.subject_name}</strong><br>
+                            <span>Faculty: ${schedule.faculty_name}</span><br>
+                            <span>Section: ${schedule.section_name} (${schedule.course_code})</span><br>
+                            <span>Day/Time: ${schedule.day_of_week}, ${timeRange}</span><br>
+                            <span>Room: ${schedule.room_code}</span>
+                        `;
+                        document.getElementById('scheduleDetails').innerHTML = details;
+                    } else {
+                        document.getElementById('scheduleDetails').textContent = 'Failed to load schedule information';
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('scheduleDetails').textContent = 'Error loading schedule information';
+                });
+        }
+
+        // Load recent attendance
+        function loadRecentAttendance() {
+            let url = '/api/attendance/recent';
+            if (scheduleId) {
+                url += '?schedule_id=' + scheduleId;
+            }
+            fetch(url)
+                .then(res => res.json())
+                .then(data => {
+                    const tbody = document.getElementById('attendanceTableBody');
+                    const count = document.getElementById('attendanceCount');
+
+                    if (data.success && data.records && data.records.length > 0) {
+                        count.textContent = data.records.length;
+                        attendanceData = {}; // Reset attendance data
+
+                        tbody.innerHTML = data.records.map(record => {
+                            const hours = record.total_hours || '-';
+                            const checkOut = record.time_out || '-';
+
+                            return `
+                                <tr data-student-id="${record.student_id}">
+                                    <td><span class="student-code">${record.student_code}</span></td>
+                                    <td><span class="student-name">${record.full_name}</span></td>
+                                    <td class="time-cell">${record.time_in || '-'}</td>
+                                    <td class="time-cell">${checkOut}</td>
+                                    <td class="hours-cell">${hours}</td>
+                                </tr>
+                            `;
+                        }).join('');
+
+                        // Check if we need to highlight a student after table update
+                        if (highlightStudentId !== null) {
+                            setTimeout(() => {
+                                highlightStudentRow(highlightStudentId);
+                                highlightStudentId = null; // Clear the highlight request
+                            }, 100); // Small delay to ensure DOM is updated
+                        }
+                    } else {
+                        count.textContent = '0';
+                        tbody.innerHTML = '<tr><td colspan="5" class="no-data">No attendance records for today</td></tr>';
+                    }
+                });
+        }
+
+        // Refresh attendance button
+        document.getElementById('btnRefreshAttendance').addEventListener('click', loadRecentAttendance);
+
+        // Modal controls for register modal
+        const registerModal = document.getElementById('registerModal');
+        const btnCloseRegisterModal = document.getElementById('btnCloseModal');
+
+        btnCloseRegisterModal.addEventListener('click', () => {
+            registerModal.classList.remove('show');
+            // Reset modal state
+            document.getElementById('registerProgress').style.display = 'none';
+            document.getElementById('registerLoader').classList.remove('show');
+            document.getElementById('registerFingerprintDisplay').innerHTML = '';
+            document.getElementById('registerMessage').classList.remove('show');
+            registrationInProgress = false;
+            scanCount = 0;
+        });
+
+        // Close register modal when clicking outside
+        window.addEventListener('click', (event) => {
+            if (event.target === registerModal) {
+                btnCloseRegisterModal.click();
+            }
+        });
+
+        // Device control modal controls
+        const deviceControlModal = document.getElementById('deviceControlModal');
+        const btnOpenDeviceControl = document.getElementById('btnOpenDeviceControl');
+        const btnCloseDeviceControl = document.getElementById('btnCloseDeviceControl');
+
+        btnOpenDeviceControl.addEventListener('click', () => {
+            deviceControlModal.classList.add('show');
+        });
+
+        btnCloseDeviceControl.addEventListener('click', () => {
+            deviceControlModal.classList.remove('show');
+        });
+
+        // Open register modal from device control modal
+        document.getElementById('btnOpenRegisterModalFromDevice').addEventListener('click', () => {
+            deviceControlModal.classList.remove('show');
+            registerModal.classList.add('show');
+            loadStudents();
+        });
+
+        // Close device control modal when clicking outside
+        window.addEventListener('click', (event) => {
+            if (event.target === deviceControlModal) {
+                btnCloseDeviceControl.click();
+            }
+        });
+
+        // Check URL parameters for auto-opening modal
+        const urlParams = new URLSearchParams(window.location.search);
+        const studentId = urlParams.get('student_id');
+        const action = urlParams.get('action');
+
+        if (studentId && (action === 'enroll' || action === 'replace')) {
+            loadStudents().then((data) => {
+                if (data.success && data.students) {
+                    const emp = data.students.find(e => e.id == studentId);
+                    if (emp) {
+                        const display = document.getElementById('studentDisplay');
+                        const hidden = document.getElementById('studentId');
+                        display.value = `${emp.first_name} ${emp.last_name} (${emp.student_number})`;
+                        hidden.value = studentId;
+                        // Open the modal
+                        document.getElementById('registerModal').classList.add('show');
+                    } else {
+                        showMessage('registerMessage', 'Student not found', false);
+                    }
+                }
+            }).catch(() => {
+                // Handle error if needed
+            });
+        }
+
+        // Update student details panel
+        function updateStudentDetails(studentId, data) {
+            fetch('/api/students')
+                .then(res => res.json())
+                .then(data2 => {
+                    if (data2.success && data2.students) {
+                        const student = data2.students.find(s => s.id == studentId);
+                        if (student) {
+                            displayStudentDetails(student, data);
+                        }
+                    }
+                });
+        }
+
+        // Display student details in the panel
+        function displayStudentDetails(student, data) {
+            const container = document.getElementById('studentDetailsContent');
+
+            // Determine status badge
+            let statusBadge = '';
+            if (data) {
+                if (data.action === 'checkin') {
+                    statusBadge = '<span class="student-status-badge checked-in">✓ Checked In</span>';
+                } else if (data.action === 'checkout') {
+                    statusBadge = '<span class="student-status-badge checked-out">✓ Checked Out</span>';
+                }
+            }
+
+            // Profile image or placeholder
+            let profileImage = '';
+            if (student.profile_image_path) {
+                profileImage = `<img src="${student.profile_image_path}" alt="${student.first_name} ${student.last_name}" class="student-profile-image" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                               <div class="student-profile-placeholder" style="display: none;"><i class="fas fa-user-circle"></i></div>`;
+            } else {
+                profileImage = `<div class="student-profile-placeholder"><i class="fas fa-user-circle"></i></div>`;
+            }
+
+            container.innerHTML = `
+                <div class="student-profile-card">
+                    ${profileImage}
+                    <div class="student-name-display">${student.first_name} ${student.last_name}</div>
+                    <div class="student-code-display">${student.student_number}</div>
+                    ${statusBadge}
+
+                    <div class="student-info-list">
+                        <div class="student-info-item">
+                            <span class="student-info-label"><i class="fas fa-school"></i> Course</span>
+                            <span class="student-info-value">${student.course_name || 'N/A'}</span>
+                        </div>
+                        <div class="student-info-item">
+                            <span class="student-info-label"><i class="fas fa-layer-group"></i> Year Level</span>
+                            <span class="student-info-value">${student.year_level || 'N/A'}</span>
+                        </div>
+                        <div class="student-info-item">
+                            <span class="student-info-label"><i class="fas fa-users"></i> Section</span>
+                            <span class="student-info-value">${student.section_name || 'N/A'}</span>
+                        </div>
+                        <div class="student-info-item">
+                            <span class="student-info-label"><i class="fas fa-envelope"></i> Email</span>
+                            <span class="student-info-value">${student.email || 'N/A'}</span>
+                        </div>
+                        ${data && data.time ? `
+                        <div class="student-info-item">
+                            <span class="student-info-label"><i class="fas fa-clock"></i> ${data.action === 'checkin' ? 'Check In' : 'Check Out'}</span>
+                            <span class="student-info-value">${data.time}</span>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Highlight student row in attendance table
+        function highlightStudentRow(studentId) {
+            const tableBody = document.getElementById('attendanceTableBody');
+            const rows = tableBody.querySelectorAll('tr');
+
+            // Remove any existing highlights first
+            rows.forEach(row => {
+                row.classList.remove('student-row-highlight');
+            });
+
+            console.log('Looking for student ID to highlight:', studentId, 'Type:', typeof studentId);
+
+            // Find the row with the matching student ID
+            const targetRow = Array.from(rows).find(row => {
+                const rowStudentId = row.getAttribute('data-student-id');
+                console.log('Checking row with student ID:', rowStudentId, 'Type:', typeof rowStudentId);
+                return rowStudentId != null && rowStudentId == studentId;
+            });
+
+            if (targetRow) {
+                console.log('Found target row, adding highlight');
+                // Add highlight class
+                targetRow.classList.add('student-row-highlight');
+
+                // Remove highlight after 2 seconds
+                setTimeout(() => {
+                    targetRow.classList.remove('student-row-highlight');
+                }, 2000);
+            } else {
+                console.log('No matching row found for student ID:', studentId);
+            }
+        }
+
+        // Show unknown fingerprint message
+        function showUnknownFingerprintMessage() {
+            const container = document.getElementById('studentDetailsContent');
+            container.innerHTML = `
+                <div class="no-student-selected">
+                    <div class="icon"><i class="fas fa-times-circle"></i></div>
+                    <p>Unknown fingerprint, please try again</p>
+                </div>
+            `;
+        }
+
+        // Date and Time Functions
+        function updateDateTime() {
+            const now = new Date();
+
+            // Format date (e.g., "December 15, 2025")
+            const dateOptions = {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                weekday: 'long'
+            };
+            const formattedDate = now.toLocaleDateString('en-US', dateOptions);
+
+            // Format time (e.g., "02:30:45 PM")
+            const timeOptions = {
+                hour12: true,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            };
+            const formattedTime = now.toLocaleTimeString('en-US', timeOptions);
+
+            // Update the display
+            document.getElementById('currentDate').textContent = formattedDate;
+            document.getElementById('currentTime').textContent = formattedTime;
+        }
+
+        // Initialize
+        updateDateTime();
+
+        // Update time every second
+        setInterval(updateDateTime, 1000);
+
+        // Ping measurement
+        function updatePing() {
+            const start = performance.now();
+            fetch('/api/test', { method: 'HEAD' }) // Use HEAD for faster response
+                .then(response => {
+                    const end = performance.now();
+                    const ping = Math.round(end - start);
+                    const pingValue = document.getElementById('pingValue');
+                    const pingIndicator = document.getElementById('pingIndicator');
+
+                    if (ping > 4000) {
+                        // Consider as no internet
+                        pingValue.textContent = 'No Internet';
+                        pingIndicator.classList.remove('green', 'yellow');
+                        pingIndicator.classList.add('red');
+                        document.getElementById('noInternetModal').classList.add('show');
+                    } else {
+                        pingValue.textContent = ping + 'ms';
+
+                        // Remove previous color classes
+                        pingIndicator.classList.remove('green', 'yellow', 'red');
+
+                        if (ping <= 80) {
+                            pingIndicator.classList.add('green');
+                        } else if (ping <= 120) {
+                            pingIndicator.classList.add('yellow');
+                        } else {
+                            pingIndicator.classList.add('red');
+                        }
+
+                        // Hide no internet modal if internet is back
+                        document.getElementById('noInternetModal').classList.remove('show');
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('pingValue').textContent = 'No Internet';
+                    document.getElementById('pingIndicator').classList.remove('green', 'yellow');
+                    pingIndicator.classList.add('red');
+
+                    // Show no internet modal
+                    document.getElementById('noInternetModal').classList.add('show');
+                });
+        }
+
+        // Initialize
+        updateDeviceStatus();
+        loadStudents();
+        loadScheduleInfo();
+        loadRecentAttendance();
+        updatePing(); // Initial ping check
+        setInterval(updateDeviceStatus, 5000);
+        setInterval(loadRecentAttendance, 30000); // Auto-refresh every 30 seconds
+        setInterval(updatePing, 5000); // Update ping every 5 seconds
+
+function updateFullscreenLabel() {
+    const label = document.getElementById('fullscreenLabel');
+    const windowWidth = window.innerWidth * window.devicePixelRatio;
+    const windowHeight = window.innerHeight * window.devicePixelRatio;
+    const screenWidth = window.screen.width;
+    const screenHeight = window.screen.height;
+
+    if (((windowWidth/screenWidth)>=0.95) && ((windowHeight/screenHeight)>=0.95)) {
+        // Fullscreen
+        label.style.display = 'none';
+    } else {
+        // Not Fullscreen
+        label.style.display = 'block';
+    }
+}
+
+window.addEventListener("resize", () => {
+    setTimeout(() => {
+        updateFullscreenLabel();
+    }, 100);
+});
+
+// Initial check
+updateFullscreenLabel();
+    </script>
+</body>
+</html>

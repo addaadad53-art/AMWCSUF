@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QSU Attendance System - Login</title>
+  <link rel="shortcut icon" type="image/png" href="{{ url_for('static', filename='assets/images/logos/favicon.png') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/styles.min.css') }}" />
+</head>
+
+<body>
+  <!--  Body Wrapper -->
+  <div class="page-wrapper" id="main-wrapper" data-layout="vertical" data-navbarbg="skin6" data-sidebartype="full"
+    data-sidebar-position="fixed" data-header-position="fixed">
+    <div
+      class="position-relative overflow-hidden text-bg-light min-vh-100 d-flex align-items-center justify-content-center">
+      <div class="d-flex align-items-center justify-content-center w-100">
+        <div class="row justify-content-center w-100">
+          <div class="col-md-8 col-lg-6 col-xxl-3">
+            <div class="card mb-0">
+              <div class="card-body">
+                <a href="/" class="text-nowrap logo-img text-center d-block py-3 w-100">
+                  <img src="{{ url_for('static', filename='assets/images/logos/logo.png') }}" alt="">
+                </a>
+                <h3 class="text-center mb-4">QSU Attendance System</h3>
+                <div id="alert-container"></div>
+                <form id="loginForm">
+                  <div class="mb-3">
+                    <label for="email" class="form-label">Email Address</label>
+                    <input type="email" class="form-control" id="email" name="email" autocomplete="username" required>
+                  </div>
+                  <div class="mb-4">
+                    <label for="password" class="form-label">Password</label>
+                    <div class="input-group">
+                      <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required>
+                      <button class="btn btn-outline-secondary d-flex align-items-center justify-content-center" type="button" id="togglePassword" style="width: 40px;">
+                        <iconify-icon icon="mdi:eye-off" id="passwordIcon" width="20" height="20"></iconify-icon>
+                      </button>
+                    </div>
+                  </div>
+                  <button type="submit" class="btn btn-primary w-100 py-8 fs-4 mb-4 rounded-2">
+                    <span id="loginText">Sign In</span>
+                  </button>
+                </form>
+                <div class="text-center">
+                  <p class="mb-0">Don't have an account? <a href="{{ url_for('register') }}" class="text-primary">Register</a></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pending Account Modal -->
+  <div class="modal fade" id="pendingModal" tabindex="-1" aria-labelledby="pendingModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-warning text-dark">
+          <h5 class="modal-title" id="pendingModalLabel">Account Pending Approval</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p id="pendingMessage"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-warning" data-bs-dismiss="modal">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="{{ url_for('static', filename='assets/libs/jquery/dist/jquery.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='assets/libs/bootstrap/dist/js/bootstrap.bundle.min.js') }}"></script>
+  <script src="https://cdn.jsdelivr.net/npm/iconify-icon@1.0.8/dist/iconify-icon.min.js"></script>
+
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const loginBtn = document.querySelector('button[type="submit"]');
+      const loginText = document.getElementById('loginText');
+
+      // Disable button and show loading
+      loginBtn.disabled = true;
+      loginText.textContent = 'Signing in...';
+
+      // Clear previous alerts
+      document.getElementById('alert-container').innerHTML = '';
+
+      fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: email,
+          password: password
+        })
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          // Redirect based on user type
+          const userType = data.user.user_type;
+          if (userType === 'super_admin') {
+            window.location.href = '/dashboard/admin';
+          } else if (userType === 'secretary') {
+            window.location.href = '/dashboard/secretary';
+          } else if (userType === 'faculty') {
+            window.location.href = '/dashboard/faculty';
+          } else if (userType === 'student') {
+            window.location.href = '/dashboard/student';
+          }
+        } else {
+          if (data.message === 'pending_account') {
+            document.getElementById('pendingMessage').textContent = data.details;
+            const pendingModal = new bootstrap.Modal(document.getElementById('pendingModal'));
+            pendingModal.show();
+          } else {
+            showAlert('danger', data.message);
+          }
+        }
+      })
+      .catch(error => {
+        showAlert('danger', 'We will email you once the account has been approved.');
+        console.error('Error:', error);
+      })
+      .finally(() => {
+        // Re-enable button
+        loginBtn.disabled = false;
+        loginText.textContent = 'Sign In';
+      });
+    });
+
+    function showAlert(type, message) {
+      const alertContainer = document.getElementById('alert-container');
+      alertContainer.innerHTML = `
+        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+          ${message}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      `;
+    }
+
+    // Toggle password visibility
+    document.getElementById('togglePassword').addEventListener('click', function() {
+      const passwordInput = document.getElementById('password');
+      const icon = document.getElementById('passwordIcon');
+      if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        icon.setAttribute('icon', 'mdi:eye');
+      } else {
+        passwordInput.type = 'password';
+        icon.setAttribute('icon', 'mdi:eye-off');
+      }
+    });
+  </script>
+</body>
+
+</html>

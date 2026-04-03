@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}My Attendance - QSU Attendance System{% endblock %}
+
+{% block menu_items %}
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('student_subjects') }}" aria-expanded="false">
+    <i class="ti ti-book"></i>
+    <span class="hide-menu">My Subjects</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('student_attendance') }}" aria-expanded="false">
+    <i class="ti ti-clipboard-check"></i>
+    <span class="hide-menu">My Attendance</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('enroll_subjects') }}" aria-expanded="false">
+    <i class="ti ti-plus"></i>
+    <span class="hide-menu">Enroll Subjects</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('settings') }}" aria-expanded="false">
+    <i class="ti ti-settings"></i>
+    <span class="hide-menu">Settings</span>
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div>
+            <h4 class="card-title">My Attendance Records</h4>
+            <h6 class="card-subtitle">View your attendance history</h6>
+          </div>
+        </div>
+
+        <!-- Date Filter -->
+        <div class="row mb-4">
+          <div class="col-md-4">
+            <label for="startDate" class="form-label">Start Date</label>
+            <input type="date" class="form-control" id="startDate">
+          </div>
+          <div class="col-md-4">
+            <label for="endDate" class="form-label">End Date</label>
+            <input type="date" class="form-control" id="endDate">
+          </div>
+          <div class="col-md-4">
+            <label for="subjectFilter" class="form-label">Subject</label>
+            <select class="form-select" id="subjectFilter">
+              <option value="">All Subjects</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-striped table-hover" id="attendanceTable">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Subject</th>
+                <th>Schedule</th>
+                <th>Status</th>
+                <th>Time In</th>
+                <th>Time Out</th>
+                <th>Remarks</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Attendance records will be loaded here -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Set default date range (last 30 days)
+    const today = new Date();
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(today.getDate() - 30);
+
+    $('#startDate').val(thirtyDaysAgo.toISOString().split('T')[0]);
+    $('#endDate').val(today.toISOString().split('T')[0]);
+
+    loadSubjects();
+    loadAttendance();
+
+    $('#startDate, #endDate, #subjectFilter').change(function() {
+        loadAttendance();
+    });
+
+    function loadSubjects() {
+        $.ajax({
+            url: '/api/student-subjects/my-subjects',
+            method: 'GET',
+            success: function(response) {
+                if (response.success) {
+                    const select = $('#subjectFilter');
+                    response.subjects.forEach(function(subject) {
+                        select.append(`<option value="${subject.schedule_id}">${subject.subject_name}</option>`);
+                    });
+                }
+            }
+        });
+    }
+
+    function loadAttendance() {
+        const startDate = $('#startDate').val();
+        const endDate = $('#endDate').val();
+        const subjectId = $('#subjectFilter').val();
+
+        $.ajax({
+            url: '/api/student/my-attendance',
+            method: 'GET',
+            data: {
+                start_date: startDate,
+                end_date: endDate,
+                schedule_id: subjectId
+            },
+            success: function(response) {
+                if (response.success) {
+                    displayAttendance(response.attendance);
+                } else {
+                    console.error('Failed to load attendance:', response.message);
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error loading attendance:', error);
+            }
+        });
+    }
+
+    function displayAttendance(attendance) {
+        const tbody = $('#attendanceTable tbody');
+        tbody.empty();
+
+        if (attendance.length === 0) {
+            tbody.append('<tr><td colspan="7" class="text-center">No attendance records found</td></tr>');
+            return;
+        }
+
+        attendance.forEach(function(record) {
+            const statusBadge = record.status === 'present' ? '<span class="badge bg-success">Present</span>' :
+                               record.status === 'late' ? '<span class="badge bg-warning">Late</span>' :
+                               '<span class="badge bg-danger">Absent</span>';
+
+            const schedule = record.day_of_week ? `${record.day_of_week} ${record.start_time} - ${record.end_time}` : 'N/A';
+
+            const row = `
+                <tr>
+                    <td>${record.date}</td>
+                    <td>${record.subject_name}</td>
+                    <td>${schedule}</td>
+                    <td>${statusBadge}</td>
+                    <td>${record.time_in || 'N/A'}</td>
+                    <td>${record.time_out || 'N/A'}</td>
+                    <td>${record.remarks || ''}</td>
+                </tr>
+            `;
+            tbody.append(row);
+        });
+    }
+});
+</script>
+{% endblock %}

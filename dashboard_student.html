@@ -1,0 +1,362 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard - QSU Attendance System{% endblock %}
+
+{% block menu_items %}
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('student_subjects') }}" aria-expanded="false">
+    <i class="ti ti-book"></i>
+    <span class="hide-menu">My Subjects</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('student_attendance') }}" aria-expanded="false">
+    <i class="ti ti-clipboard-check"></i>
+    <span class="hide-menu">My Attendance</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('enroll_subjects') }}" aria-expanded="false">
+    <i class="ti ti-plus"></i>
+    <span class="hide-menu">Enroll Subjects</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('settings') }}" aria-expanded="false">
+    <i class="ti ti-settings"></i>
+    <span class="hide-menu">Settings</span>
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        <h4 class="card-title">Student Dashboard</h4>
+        <h6 class="card-subtitle">Welcome to QSU Attendance System</h6>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Student Info -->
+<div class="row">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Student Information</h5>
+        <div class="row">
+          <div class="col-md-6">
+            <p><strong>Name:</strong> <span id="studentName">-</span></p>
+            <p><strong>Student Number:</strong> <span id="studentNumber">-</span></p>
+            <p><strong>Course:</strong> <span id="studentCourse">-</span></p>
+          </div>
+          <div class="col-md-6">
+            <p><strong>Year Level:</strong> <span id="studentYear">-</span></p>
+            <p><strong>Section:</strong> <span id="studentSection">-</span></p>
+            <p><strong>Fingerprint Status:</strong> <span id="fingerprintStatus" class="badge bg-danger">Not Enrolled</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body text-center">
+        <h5 class="card-title">Attendance Rate</h5>
+        <div class="mb-3">
+          <h2 class="mb-0" id="attendanceRate">0%</h2>
+          <small class="text-muted">Last 30 days</small>
+        </div>
+        <div class="progress" style="height: 10px;">
+          <div class="progress-bar bg-success" role="progressbar" style="width: 0%" id="attendanceProgress"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <!-- Statistics Cards -->
+  <div class="col-lg-3 col-md-6">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="me-3">
+            <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+              <i class="ti ti-book text-white fs-6"></i>
+            </div>
+          </div>
+          <div>
+            <h6 class="card-title mb-1">Enrolled Subjects</h6>
+            <h4 class="mb-0" id="enrolledSubjects">0</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-3 col-md-6">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="me-3">
+            <div class="bg-success rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+              <i class="ti ti-clipboard-check text-white fs-6"></i>
+            </div>
+          </div>
+          <div>
+            <h6 class="card-title mb-1">Present Today</h6>
+            <h4 class="mb-0" id="presentToday">0</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-3 col-md-6">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="me-3">
+            <div class="bg-warning rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+              <i class="ti ti-clock text-white fs-6"></i>
+            </div>
+          </div>
+          <div>
+            <h6 class="card-title mb-1">Pending Enrollments</h6>
+            <h4 class="mb-0" id="pendingEnrollments">0</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-3 col-md-6">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center">
+          <div class="me-3">
+            <div class="bg-info rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+              <i class="ti ti-calendar text-white fs-6"></i>
+            </div>
+          </div>
+          <div>
+            <h6 class="card-title mb-1">Total Attendance</h6>
+            <h4 class="mb-0" id="totalAttendance">0</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Recent Attendance</h5>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Subject</th>
+                <th>Status</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="recentAttendanceTable">
+              <tr>
+                <td colspan="4" class="text-center">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">My Subjects</h5>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Schedule</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="subjectsTable">
+              <tr>
+                <td colspan="3" class="text-center">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Announcements</h5>
+        <div id="announcementsContainer">
+          <p class="text-center">Loading announcements...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  loadDashboardData();
+  loadAnnouncements();
+});
+
+function loadDashboardData() {
+  // Load dashboard statistics
+  fetch('/api/dashboard/student')
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        // Update student info
+        const student = data.student_info;
+        document.getElementById('studentName').textContent = `${student.first_name} ${student.middle_name || ''} ${student.last_name}`.trim();
+        document.getElementById('studentNumber').textContent = student.student_number;
+        document.getElementById('studentCourse').textContent = student.course_name;
+        document.getElementById('studentYear').textContent = `${student.year_level}${getOrdinalSuffix(student.year_level)} Year`;
+        document.getElementById('studentSection').textContent = student.section_name || 'Not Assigned';
+
+        const fingerprintStatus = document.getElementById('fingerprintStatus');
+        if (student.fingerprint_enrolled) {
+          fingerprintStatus.className = 'badge bg-success';
+          fingerprintStatus.textContent = 'Enrolled';
+        } else {
+          fingerprintStatus.className = 'badge bg-danger';
+          fingerprintStatus.textContent = 'Not Enrolled';
+        }
+
+        // Update statistics
+        document.getElementById('enrolledSubjects').textContent = data.stats.enrolled_subjects;
+        document.getElementById('pendingEnrollments').textContent = data.stats.pending_enrollments;
+        document.getElementById('totalAttendance').textContent = data.stats.total_attendance_days;
+        document.getElementById('attendanceRate').textContent = `${data.stats.attendance_rate}%`;
+
+        const progressBar = document.getElementById('attendanceProgress');
+        progressBar.style.width = `${data.stats.attendance_rate}%`;
+      }
+    })
+    .catch(error => {
+      console.error('Error loading dashboard data:', error);
+    });
+
+  // Load recent attendance
+  fetch('/api/attendance/student/recent')
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        const attendanceTable = document.getElementById('recentAttendanceTable');
+        if (data.records && data.records.length > 0) {
+          attendanceTable.innerHTML = data.records.map(record => `
+            <tr>
+              <td>${new Date(record.date).toLocaleDateString()}</td>
+              <td>${record.subject_name}</td>
+              <td>
+                <span class="badge bg-${getStatusColor(record.status)}">${record.status}</span>
+              </td>
+              <td>${record.time_in || '-'}</td>
+            </tr>
+          `).join('');
+        } else {
+          attendanceTable.innerHTML = '<tr><td colspan="4" class="text-center">No attendance records</td></tr>';
+        }
+      }
+    })
+    .catch(error => {
+      console.error('Error loading attendance:', error);
+    });
+
+  // Load subjects
+  fetch('/api/student-subjects/my-subjects')
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        const subjectsTable = document.getElementById('subjectsTable');
+        if (data.subjects && data.subjects.length > 0) {
+          subjectsTable.innerHTML = data.subjects.map(subject => {
+            const scheduleText = subject.schedules && subject.schedules.length > 0 ?
+              subject.schedules.join(', ') : 'No schedule';
+            return `
+            <tr>
+              <td>${subject.subject_name} (${subject.subject_code})</td>
+              <td>${scheduleText}</td>
+              <td>
+                <span class="badge bg-${subject.enrollment_status === 'approved' ? 'success' : 'warning'}">${subject.enrollment_status}</span>
+              </td>
+            </tr>
+          `}).join('');
+        } else {
+          subjectsTable.innerHTML = '<tr><td colspan="3" class="text-center">No subjects enrolled</td></tr>';
+        }
+      }
+    })
+    .catch(error => {
+      console.error('Error loading subjects:', error);
+    });
+}
+
+function loadAnnouncements() {
+  fetch('/api/announcements?status=published&limit=5')
+    .then(response => response.json())
+    .then(data => {
+      const container = document.getElementById('announcementsContainer');
+      if (data.success && data.announcements.length > 0) {
+        container.innerHTML = data.announcements.map(announcement => `
+          <div class="alert alert-info mb-3">
+            <h6 class="alert-heading">${announcement.title}</h6>
+            <p class="mb-1">${announcement.content.length > 200 ? announcement.content.substring(0, 200) + '...' : announcement.content}</p>
+            <small class="text-muted">Posted on ${new Date(announcement.created_at).toLocaleDateString()}</small>
+          </div>
+        `).join('');
+      } else {
+        container.innerHTML = '<p class="text-center text-muted">No announcements available</p>';
+      }
+    })
+    .catch(error => {
+      console.error('Error loading announcements:', error);
+      document.getElementById('announcementsContainer').innerHTML = '<p class="text-center text-danger">Error loading announcements</p>';
+    });
+}
+
+function getOrdinalSuffix(num) {
+  const j = num % 10;
+  const k = num % 100;
+  if (j === 1 && k !== 11) return 'st';
+  if (j === 2 && k !== 12) return 'nd';
+  if (j === 3 && k !== 13) return 'rd';
+  return 'th';
+}
+
+function getStatusColor(status) {
+  switch (status) {
+    case 'present': return 'success';
+    case 'late': return 'warning';
+    case 'absent': return 'danger';
+    default: return 'secondary';
+  }
+}
+</script>
+{% endblock %}

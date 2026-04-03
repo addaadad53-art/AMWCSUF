@@ -1,0 +1,574 @@
+{% extends "base.html" %}
+
+{% block title %}Faculty Management - QSU Attendance System{% endblock %}
+
+{% block menu_items %}
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-school"></i>
+    <span class="hide-menu">Academic Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('courses') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Courses</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('sections') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Sections</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('subjects') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Subjects</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('schedules') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Schedules</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-users"></i>
+    <span class="hide-menu">User Management</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Students</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('faculty') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Faculty</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('secretary') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Secretary</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_students') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Students</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('pending_enrollments') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Pending Enrollments</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link has-arrow" href="javascript:void(0)" aria-expanded="false">
+    <i class="ti ti-clipboard-check"></i>
+    <span class="hide-menu">Attendance</span>
+  </a>
+  <ul aria-expanded="false" class="collapse first-level">
+    <li class="sidebar-item">
+      <a href="{{ url_for('attendance_records') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Records</span>
+      </a>
+    </li>
+    <li class="sidebar-item">
+      <a href="{{ url_for('fingerprint_management') }}" class="sidebar-link">
+        <i class="ti ti-circle"></i>
+        <span class="hide-menu">Fingerprint Management</span>
+      </a>
+    </li>
+  </ul>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('announcements') }}" aria-expanded="false">
+    <i class="ti ti-bell"></i>
+    <span class="hide-menu">Announcements</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('reports') }}" aria-expanded="false">
+    <i class="ti ti-file-text"></i>
+    <span class="hide-menu">Reports</span>
+  </a>
+</li>
+<li class="sidebar-item">
+  <a class="sidebar-link" href="{{ url_for('settings') }}" aria-expanded="false">
+    <i class="ti ti-settings"></i>
+    <span class="hide-menu">Settings</span>
+  </a>
+</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h4 class="card-title mb-0">Faculty Management</h4>
+          <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addFacultyModal">
+            <i class="ti ti-plus"></i> Add Faculty
+          </button>
+        </div>
+
+        <!-- Search -->
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <input type="text" class="form-control" id="searchInput" placeholder="Search by name, email, or employee ID">
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-hover" id="facultyTable">
+            <thead>
+              <tr>
+                <th>Employee ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Assigned Subjects</th>
+                <th>Advising Sections</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colspan="8" class="text-center">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <div id="paginationInfo"></div>
+          <nav aria-label="Faculty pagination">
+            <ul class="pagination" id="paginationControls"></ul>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Faculty Modal -->
+<div class="modal fade" id="addFacultyModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Add New Faculty</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="addFacultyForm">
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="first_name" class="form-label">First Name *</label>
+              <input type="text" class="form-control" id="first_name" name="first_name" required>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="last_name" class="form-label">Last Name *</label>
+              <input type="text" class="form-control" id="last_name" name="last_name" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="middle_name" class="form-label">Middle Name</label>
+            <input type="text" class="form-control" id="middle_name" name="middle_name">
+          </div>
+          <div class="mb-3">
+            <label for="email" class="form-label">Email *</label>
+            <input type="email" class="form-control" id="email" name="email" required>
+          </div>
+          <div class="mb-3">
+            <label for="phone" class="form-label">Phone</label>
+            <input type="tel" class="form-control" id="phone" name="phone">
+          </div>
+          <div class="mb-3">
+            <label for="employee_id" class="form-label">Employee ID</label>
+            <input type="text" class="form-control" id="employee_id" name="employee_id">
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="password" class="form-label">Password *</label>
+              <input type="password" class="form-control" id="password" name="password" required>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="confirm_password" class="form-label">Confirm Password *</label>
+              <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Assigned Subjects</label>
+            <div id="assigned_subjects_checklist" class="border p-2" style="max-height: 200px; overflow-y: auto;">
+              <!-- Checkboxes will be populated here -->
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="addFaculty()">Add Faculty</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Faculty Modal -->
+<div class="modal fade" id="editFacultyModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Edit Faculty</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="editFacultyForm">
+          <input type="hidden" id="edit_faculty_id" name="faculty_id">
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="edit_first_name" class="form-label">First Name *</label>
+              <input type="text" class="form-control" id="edit_first_name" name="first_name" required>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label for="edit_last_name" class="form-label">Last Name *</label>
+              <input type="text" class="form-control" id="edit_last_name" name="last_name" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="edit_middle_name" class="form-label">Middle Name</label>
+            <input type="text" class="form-control" id="edit_middle_name" name="middle_name">
+          </div>
+          <div class="mb-3">
+            <label for="edit_email" class="form-label">Email *</label>
+            <input type="email" class="form-control" id="edit_email" name="email" required>
+          </div>
+          <div class="mb-3">
+            <label for="edit_phone" class="form-label">Phone</label>
+            <input type="tel" class="form-control" id="edit_phone" name="phone">
+          </div>
+          <div class="mb-3">
+            <label for="edit_employee_id" class="form-label">Employee ID</label>
+            <input type="text" class="form-control" id="edit_employee_id" name="employee_id">
+          </div>
+          <div class="mb-3">
+            <label for="edit_password" class="form-label">Password (leave blank to keep current)</label>
+            <div class="input-group">
+              <input type="password" class="form-control" id="edit_password" name="password">
+              <button class="btn btn-outline-secondary d-flex align-items-center justify-content-center" type="button" id="toggleEditFacultyPassword" style="width: 40px;">
+                <iconify-icon icon="mdi:eye-off" id="editFacultyPasswordIcon" width="20" height="20"></iconify-icon>
+              </button>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Assigned Subjects</label>
+            <div id="edit_assigned_subjects_checklist" class="border p-2" style="max-height: 200px; overflow-y: auto;">
+              <!-- Checkboxes will be populated here -->
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="updateFaculty()">Update Faculty</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let allFacultyData = [];
+let filteredFacultyData = [];
+let subjectsData = [];
+let currentPage = 1;
+let itemsPerPage = 10;
+let searchQuery = '';
+
+document.addEventListener('DOMContentLoaded', function() {
+  loadAllFaculty();
+  loadSubjects();
+
+  // Add event listener for search input
+  document.getElementById('searchInput').addEventListener('input', function() {
+    searchQuery = this.value.trim().toLowerCase();
+    applyFilters();
+  });
+});
+
+function loadAllFaculty() {
+  fetch('/api/faculty?limit=1000') // Load all faculty for client-side filtering
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        allFacultyData = data.faculty;
+        applyFilters();
+      }
+    })
+    .catch(error => {
+      console.error('Error loading faculty:', error);
+    });
+}
+
+function applyFilters() {
+  filteredFacultyData = allFacultyData.filter(faculty => {
+    const matchesSearch = !searchQuery ||
+      `${faculty.first_name} ${faculty.middle_name || ''} ${faculty.last_name}`.toLowerCase().includes(searchQuery) ||
+      faculty.email.toLowerCase().includes(searchQuery) ||
+      (faculty.employee_id && faculty.employee_id.toLowerCase().includes(searchQuery));
+
+    return matchesSearch;
+  });
+
+  currentPage = 1;
+  renderFacultyTable();
+  renderPagination();
+}
+
+function loadSubjects() {
+  fetch('/api/subjects')
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        subjectsData = data.subjects;
+        populateSubjectChecklists();
+      }
+    })
+    .catch(error => {
+      console.error('Error loading subjects:', error);
+    });
+}
+
+function populateSubjectChecklists() {
+  const checklists = ['assigned_subjects_checklist', 'edit_assigned_subjects_checklist'];
+  checklists.forEach(checklistId => {
+    const checklist = document.getElementById(checklistId);
+    checklist.innerHTML = '';
+    subjectsData.forEach(subject => {
+      checklist.innerHTML += `
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" value="${subject.id}" id="${checklistId}_${subject.id}">
+          <label class="form-check-label" for="${checklistId}_${subject.id}">
+            ${subject.subject_code} - ${subject.subject_name}
+          </label>
+        </div>
+      `;
+    });
+  });
+}
+
+function renderFacultyTable() {
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const pageData = filteredFacultyData.slice(startIndex, endIndex);
+
+  const tbody = document.querySelector('#facultyTable tbody');
+  tbody.innerHTML = pageData.map(faculty => `
+    <tr>
+      <td>${faculty.employee_id || '-'}</td>
+      <td>${faculty.first_name} ${faculty.middle_name ? faculty.middle_name + ' ' : ''}${faculty.last_name}</td>
+      <td>${faculty.email}</td>
+      <td>${faculty.phone || '-'}</td>
+      <td>${faculty.assigned_subjects_count}</td>
+      <td>${faculty.advising_sections_count}</td>
+      <td>
+        <span class="badge ${faculty.is_active ? 'bg-success' : 'bg-danger'}">
+          ${faculty.is_active ? 'Active' : 'Inactive'}
+        </span>
+      </td>
+      <td>
+        <button class="btn btn-sm btn-outline-primary me-1" onclick="editFaculty(${faculty.id})">
+          <i class="ti ti-edit"></i>
+        </button>
+        <button class="btn btn-sm btn-outline-danger" onclick="deleteFaculty(${faculty.id})">
+          <i class="ti ti-trash"></i>
+        </button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderPagination() {
+  const paginationInfo = document.getElementById('paginationInfo');
+  const paginationControls = document.getElementById('paginationControls');
+
+  const totalItems = filteredFacultyData.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+
+  // Info
+  const start = totalItems > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0;
+  const end = Math.min(currentPage * itemsPerPage, totalItems);
+  paginationInfo.innerHTML = `Showing ${start} to ${end} of ${totalItems} entries`;
+
+  // Controls
+  let controls = '';
+  if (currentPage > 1) {
+    controls += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${currentPage - 1})">Previous</a></li>`;
+  }
+  for (let i = Math.max(1, currentPage - 2); i <= Math.min(totalPages, currentPage + 2); i++) {
+    controls += `<li class="page-item ${i === currentPage ? 'active' : ''}"><a class="page-link" href="#" onclick="changePage(${i})">${i}</a></li>`;
+  }
+  if (currentPage < totalPages) {
+    controls += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${currentPage + 1})">Next</a></li>`;
+  }
+  paginationControls.innerHTML = controls;
+}
+
+function changePage(page) {
+  currentPage = page;
+  renderFacultyTable();
+  renderPagination();
+}
+
+function addFaculty() {
+  const form = document.getElementById('addFacultyForm');
+  const formData = new FormData(form);
+  const data = Object.fromEntries(formData);
+
+  // Handle multiple subjects
+  const assignedSubjectsCheckboxes = document.querySelectorAll('#assigned_subjects_checklist input[type="checkbox"]:checked');
+  const assignedSubjects = Array.from(assignedSubjectsCheckboxes).map(checkbox => parseInt(checkbox.value));
+  data.assigned_subjects = assignedSubjects;
+
+  fetch('/api/faculty', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data)
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      $('#addFacultyModal').modal('hide');
+      form.reset();
+      loadAllFaculty();
+      alert('Faculty added successfully');
+    } else {
+      alert('Error: ' + data.message);
+    }
+  })
+  .catch(error => {
+    console.error('Error adding faculty:', error);
+    alert('Error adding faculty');
+  });
+}
+
+function editFaculty(facultyId) {
+  const faculty = allFacultyData.find(f => f.id === facultyId);
+  if (faculty) {
+    document.getElementById('edit_faculty_id').value = faculty.id;
+    document.getElementById('edit_first_name').value = faculty.first_name;
+    document.getElementById('edit_middle_name').value = faculty.middle_name || '';
+    document.getElementById('edit_last_name').value = faculty.last_name;
+    document.getElementById('edit_email').value = faculty.email;
+    document.getElementById('edit_phone').value = faculty.phone || '';
+    document.getElementById('edit_employee_id').value = faculty.employee_id || '';
+
+    // Load assigned subjects
+    fetch(`/api/faculty/${facultyId}/subjects`)
+      .then(response => response.json())
+      .then(data => {
+        if (data.success) {
+          const assignedSubjectIds = data.subjects.map(s => s.id);
+          const checkboxes = document.querySelectorAll('#edit_assigned_subjects_checklist input[type="checkbox"]');
+          checkboxes.forEach(checkbox => {
+            checkbox.checked = assignedSubjectIds.includes(parseInt(checkbox.value));
+          });
+        }
+      });
+
+    $('#editFacultyModal').modal('show');
+  }
+}
+
+function updateFaculty() {
+  const facultyId = document.getElementById('edit_faculty_id').value;
+  const data = {
+    first_name: document.getElementById('edit_first_name').value,
+    middle_name: document.getElementById('edit_middle_name').value,
+    last_name: document.getElementById('edit_last_name').value,
+    email: document.getElementById('edit_email').value,
+    phone: document.getElementById('edit_phone').value,
+    employee_id: document.getElementById('edit_employee_id').value,
+    password: document.getElementById('edit_password').value
+  };
+
+  // Handle multiple subjects
+  const assignedSubjectsCheckboxes = document.querySelectorAll('#edit_assigned_subjects_checklist input[type="checkbox"]:checked');
+  const assignedSubjects = Array.from(assignedSubjectsCheckboxes).map(checkbox => parseInt(checkbox.value));
+  data.assigned_subjects = assignedSubjects;
+
+  fetch(`/api/faculty/${facultyId}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data)
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.success) {
+      $('#editFacultyModal').modal('hide');
+      loadAllFaculty();
+      alert('Faculty updated successfully');
+    } else {
+      alert('Error: ' + data.message);
+    }
+  })
+  .catch(error => {
+    console.error('Error updating faculty:', error);
+    alert('Error updating faculty');
+  });
+}
+
+function deleteFaculty(facultyId) {
+  if (confirm('Are you sure you want to delete this faculty member?')) {
+    fetch(`/api/faculty/${facultyId}`, {
+      method: 'DELETE'
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        loadAllFaculty();
+        alert('Faculty deleted successfully');
+      } else {
+        alert('Error: ' + data.message);
+      }
+    })
+    .catch(error => {
+      console.error('Error deleting faculty:', error);
+      alert('Error deleting faculty');
+    });
+  }
+}
+
+// Toggle password visibility for edit faculty modal
+document.getElementById('toggleEditFacultyPassword').addEventListener('click', function() {
+  const passwordInput = document.getElementById('edit_password');
+  const icon = document.getElementById('editFacultyPasswordIcon');
+  if (passwordInput.type === 'password') {
+    passwordInput.type = 'text';
+    icon.setAttribute('icon', 'mdi:eye');
+  } else {
+    passwordInput.type = 'password';
+    icon.setAttribute('icon', 'mdi:eye-off');
+  }
+});
+</script>
+{% endblock %}
